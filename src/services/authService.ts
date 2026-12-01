@@ -70,6 +70,15 @@ export const authService = {
     }
 
     const uni = universities.find((u) => u.id === payload.universityId);
+    const hostel = uni?.hostels.find((item) => item.id === payload.hostelId);
+    if (!uni || !hostel) {
+      return {
+        success: false,
+        data: null,
+        message: 'Select a valid university and a hostel belonging to that university.',
+        errorCode: 'INVALID_CAMPUS_SELECTION',
+      };
+    }
     const matchesDomain = uni ? normalizedEmail.endsWith(`@${uni.emailDomain}`) : false;
 
     runtimeCredentials[normalizedEmail] = payload.password;

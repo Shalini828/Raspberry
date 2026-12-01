@@ -21,6 +21,7 @@ export const VerificationPage: React.FC = () => {
   const navigate = useNavigate();
   const students = useAppStore((s) => s.students);
   const currentStudentId = useAppStore((s) => s.currentStudentId);
+  const idCardPreviews = useAppStore((s) => s.idCardPreviews);
   const submitVerification = useAppStore((s) => s.submitVerification);
   const retryVerification = useAppStore((s) => s.retryVerification);
 
@@ -32,7 +33,9 @@ export const VerificationPage: React.FC = () => {
   const [selectedFileName, setSelectedFileName] = useState<string>(
     student?.idCardFileName || ''
   );
-  const [previewUrl, setPreviewUrl] = useState<string>(student?.idCardPreviewUrl || '');
+  const [previewUrl, setPreviewUrl] = useState<string>(
+    (currentStudentId && idCardPreviews[currentStudentId]) || ''
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   if (!student) {

@@ -545,6 +545,13 @@ export const useAppStore = create<AppState>()(
         if (order.paymentStatus !== 'paid') {
           return { success: false, message: 'Cannot hand over an unpaid order.' };
         }
+        if (order.collectionStatus === 'cancelled') {
+          return { success: false, message: 'Cancelled orders cannot be handed over.' };
+        }
+        const assignedPantryId = state.attendantAccount?.assignedPantryId;
+        if (assignedPantryId && order.pantryId !== assignedPantryId) {
+          return { success: false, message: 'This receipt belongs to a different pantry.' };
+        }
 
         const attendantName = state.attendantAccount?.name || DEMO_ATTENDANT.name;
         const collectedAt = new Date().toISOString();
@@ -626,8 +633,12 @@ export const useAppStore = create<AppState>()(
               ...updates,
               availableQty:
                 updates.availableQty !== undefined
-                  ? Math.max(0, updates.availableQty)
+                  ? Math.max(0, Math.floor(Number.isFinite(updates.availableQty) ? updates.availableQty : 0))
                   : inv.availableQty,
+              reservedQty:
+                updates.reservedQty !== undefined
+                  ? Math.max(0, Math.floor(Number.isFinite(updates.reservedQty) ? updates.reservedQty : 0))
+                  : inv.reservedQty,
               reorderThreshold:
                 updates.reorderThreshold !== undefined
                   ? Math.max(1, updates.reorderThreshold)

@@ -36,6 +36,9 @@ export async function apiRequest<T>(
   const token = sessionStorage.getItem('scp_auth_token');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), API_CONFIG.timeoutMs);
+  const abortFromCaller = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else options.signal?.addEventListener('abort', abortFromCaller, { once: true });
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -47,7 +50,7 @@ export async function apiRequest<T>(
     const response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
       ...options,
       headers,
-      signal: options.signal ?? controller.signal,
+      signal: controller.signal,
     });
 
     if (!response.ok) {
@@ -70,5 +73,6 @@ export async function apiRequest<T>(
     throw normalizeApiError(err);
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener('abort', abortFromCaller);
   }
 }

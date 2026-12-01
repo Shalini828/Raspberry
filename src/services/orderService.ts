@@ -131,7 +131,12 @@ export const orderService = {
     if (cart.length === 0) {
       return { success: false, data: false, message: 'Your cart is empty.' };
     }
+    const productIds = new Set<string>();
     for (const item of cart) {
+      if (productIds.has(item.productId)) {
+        return { success: false, data: false, message: 'Cart contains duplicate product rows.', errorCode: 'DUPLICATE_CART_ITEM' };
+      }
+      productIds.add(item.productId);
       if (item.pantryId !== pantryId) {
         return {
           success: false,
@@ -140,7 +145,7 @@ export const orderService = {
           errorCode: 'PANTRY_MISMATCH',
         };
       }
-      if (item.quantity <= 0) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
         return {
           success: false,
           data: false,

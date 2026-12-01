@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -65,6 +65,8 @@ export const CheckoutPage: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [failedTxId, setFailedTxId] = useState<string | null>(null);
+  const paymentInFlight = useRef(false);
+  const idempotencyKey = useRef(`checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   const pantryId = cart[0]?.pantryId;
   const pantry = pantries.find((p) => p.id === pantryId);
@@ -86,13 +88,16 @@ export const CheckoutPage: React.FC = () => {
   }
 
   const handleSimulatedPayment = (simulateSuccess: boolean) => {
+    if (paymentInFlight.current) return;
+    paymentInFlight.current = true;
     setPaymentError(null);
     setFailedTxId(null);
     setIsProcessing(true);
 
     setTimeout(() => {
-      const result = placeSimulatedOrder({ paymentMethod, simulateSuccess });
+      const result = placeSimulatedOrder({ paymentMethod, simulateSuccess, idempotencyKey: idempotencyKey.current });
       setIsProcessing(false);
+      paymentInFlight.current = false;
 
       if (!result.success || !result.order) {
         setPaymentError(result.message);
