@@ -158,9 +158,9 @@
     {
       "step": "capture generated receipt identifier",
       "result": {
-        "text": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data; not an official Swiggy app.\nSwiggy Campus Pantry\n\nScan. Shop. Collect.\n\nHome\nScan QR\nExplore Pantry\nOrders\nCart\nProfile\nDEMO ROLE:\nStudent\nAttendant\nAdmin\nB\nBrowser QA Student\nBack to Orders\nTest Attendant Verification\n\nSimulated Payment Successful!\n\nShow this digital QR receipt at Vivekananda Hostel Pantry to collect your items.\n\nDIGITAL PANTRY RECEIPT\nORD-2612-1038\n\nTransaction SIM-UPI-3185791038 • 01 Dec 2026, 08:48 pm\n\nReady for Collection\nPayment: PAID\nRCPT-1038\nCollection Instructions\nWalk to Vivekananda Hostel Pantry (Ground Floor Lobby, Swami Vivekananda Hostel).\nShow this QR code or share receipt code RCPT-1038 with the counter attendant.\nCollect your verified items after single-use QR validation.\nVivekananda Hostel Pantry • Ground Floor Lobby, Swami Vivekananda Hostel\nPURCHASED ITEMS (1)\n\nMaggi 2-Minute Masala Noodles\n\n8 × ₹14 (70 g pack)\n\n₹112\n\nMRP Total\n₹120\nBundle & Product Savings\n- ₹8\nPromo (HOSTEL15)\n- ₹15\nGST\n₹4.85\nDelivery Fee\n₹0\nTotal Paid (UPI)\n₹101.85\nSingle-use encrypted receipt token • Simulated prototype transaction",
-        "code": "RCPT-1038",
-        "order": "ORD-2612-1038"
+        "text": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data; not an official Swiggy app.\nSwiggy Campus Pantry\n\nScan. Shop. Collect.\n\nHome\nScan QR\nExplore Pantry\nOrders\nCart\nProfile\nDEMO ROLE:\nStudent\nAttendant\nAdmin\nB\nBrowser QA Student\nBack to Orders\nTest Attendant Verification\n\nSimulated Payment Successful!\n\nShow this digital QR receipt at Vivekananda Hostel Pantry to collect your items.\n\nDIGITAL PANTRY RECEIPT\nORD-2612-9732\n\nTransaction SIM-UPI-3577039732 • 02 Dec 2026, 12:25 am\n\nReady for Collection\nPayment: PAID\nRCPT-9732\nCollection Instructions\nWalk to Vivekananda Hostel Pantry (Ground Floor Lobby, Swami Vivekananda Hostel).\nShow this QR code or share receipt code RCPT-9732 with the counter attendant.\nCollect your verified items after single-use QR validation.\nVivekananda Hostel Pantry • Ground Floor Lobby, Swami Vivekananda Hostel\nPURCHASED ITEMS (1)\n\nMaggi 2-Minute Masala Noodles\n\n8 × ₹14 (70 g pack)\n\n₹112\n\nMRP Total\n₹120\nBundle & Product Savings\n- ₹8\nPromo (HOSTEL15)\n- ₹15\nGST\n₹4.85\nDelivery Fee\n₹0\nTotal Paid (UPI)\n₹101.85\nSingle-use encrypted receipt token • Simulated prototype transaction",
+        "code": "RCPT-9732",
+        "order": "ORD-2612-9732"
       }
     },
     {
@@ -260,6 +260,102 @@
       "result": true
     },
     {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
       "step": "click Student",
       "result": true
     },
@@ -269,6 +365,210 @@
     },
     {
       "step": "click Admin",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Student",
+      "result": true
+    },
+    {
+      "step": "click Attendant",
+      "result": true
+    },
+    {
+      "step": "click Admin",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
+      "result": true
+    },
+    {
+      "step": "click Open admin navigation",
+      "result": true
+    },
+    {
+      "step": "admin mobile drawer exposes every destination",
+      "result": true
+    },
+    {
+      "step": "click Close navigation",
       "result": true
     },
     {
@@ -297,8 +597,8 @@
     }
   ],
   "receipt": {
-    "code": "RCPT-1038",
-    "order": "ORD-2612-1038"
+    "code": "RCPT-9732",
+    "order": "ORD-2612-9732"
   },
   "routeViewports": [
     {
@@ -310,7 +610,15 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Home"
     },
     {
       "viewport": "375x812",
@@ -321,7 +629,15 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "375x812",
@@ -332,7 +648,15 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "375x812",
@@ -343,7 +667,15 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Cart"
     },
     {
       "viewport": "375x812",
@@ -354,18 +686,34 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
       "role": "student",
-      "expectedPath": "/student/orders/ORD-2612-1038",
-      "path": "/student/orders/ORD-2612-1038",
+      "expectedPath": "/student/orders/ORD-2612-9732",
+      "path": "/student/orders/ORD-2612-9732",
       "clientWidth": 375,
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Orders"
     },
     {
       "viewport": "375x812",
@@ -376,7 +724,13 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "Overview"
     },
     {
       "viewport": "375x812",
@@ -387,7 +741,13 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "Scan"
     },
     {
       "viewport": "375x812",
@@ -398,7 +758,13 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "History"
     },
     {
       "viewport": "375x812",
@@ -409,7 +775,9 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
@@ -420,7 +788,9 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
@@ -431,7 +801,9 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
@@ -442,7 +814,9 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
@@ -453,7 +827,9 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
@@ -464,7 +840,9 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
@@ -475,7 +853,9 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "375x812",
@@ -486,7 +866,278 @@
       "scrollWidth": 375,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "student",
+      "expectedPath": "/student/home",
+      "path": "/student/home",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Home"
+    },
+    {
+      "viewport": "390x844",
+      "role": "student",
+      "expectedPath": "/student/scan",
+      "path": "/student/scan",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Pantries"
+    },
+    {
+      "viewport": "390x844",
+      "role": "student",
+      "expectedPath": "/student/pantry",
+      "path": "/student/pantry",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Pantries"
+    },
+    {
+      "viewport": "390x844",
+      "role": "student",
+      "expectedPath": "/student/cart",
+      "path": "/student/cart",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Cart"
+    },
+    {
+      "viewport": "390x844",
+      "role": "student",
+      "expectedPath": "/student/checkout",
+      "path": "/student/checkout",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "student",
+      "expectedPath": "/student/orders/ORD-2612-9732",
+      "path": "/student/orders/ORD-2612-9732",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Orders"
+    },
+    {
+      "viewport": "390x844",
+      "role": "attendant",
+      "expectedPath": "/attendant/overview",
+      "path": "/attendant/overview",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "Overview"
+    },
+    {
+      "viewport": "390x844",
+      "role": "attendant",
+      "expectedPath": "/attendant/scan",
+      "path": "/attendant/scan",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "Scan"
+    },
+    {
+      "viewport": "390x844",
+      "role": "attendant",
+      "expectedPath": "/attendant/history",
+      "path": "/attendant/history",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "History"
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/overview",
+      "path": "/admin/overview",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/analytics",
+      "path": "/admin/analytics",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/inventory",
+      "path": "/admin/inventory",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/products",
+      "path": "/admin/products",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/orders",
+      "path": "/admin/orders",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/pantries",
+      "path": "/admin/pantries",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/offers",
+      "path": "/admin/offers",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
+    },
+    {
+      "viewport": "390x844",
+      "role": "admin",
+      "expectedPath": "/admin/settings",
+      "path": "/admin/settings",
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "brokenImages": [],
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -497,7 +1148,15 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Home"
     },
     {
       "viewport": "768x1024",
@@ -508,7 +1167,15 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "768x1024",
@@ -519,7 +1186,15 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "768x1024",
@@ -530,7 +1205,15 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Cart"
     },
     {
       "viewport": "768x1024",
@@ -541,18 +1224,34 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
       "role": "student",
-      "expectedPath": "/student/orders/ORD-2612-1038",
-      "path": "/student/orders/ORD-2612-1038",
+      "expectedPath": "/student/orders/ORD-2612-9732",
+      "path": "/student/orders/ORD-2612-9732",
       "clientWidth": 768,
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Home",
+        "Pantries",
+        "Cart",
+        "Orders",
+        "Profile"
+      ],
+      "activeTab": "Orders"
     },
     {
       "viewport": "768x1024",
@@ -563,7 +1262,13 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "Overview"
     },
     {
       "viewport": "768x1024",
@@ -574,7 +1279,13 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "Scan"
     },
     {
       "viewport": "768x1024",
@@ -585,7 +1296,13 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "Overview",
+        "Scan",
+        "History"
+      ],
+      "activeTab": "History"
     },
     {
       "viewport": "768x1024",
@@ -596,7 +1313,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -607,7 +1326,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -618,7 +1339,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -629,7 +1352,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -640,7 +1365,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -651,7 +1378,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -662,7 +1391,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "768x1024",
@@ -673,7 +1404,9 @@
       "scrollWidth": 768,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -684,7 +1417,11 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Home"
     },
     {
       "viewport": "1024x768",
@@ -695,7 +1432,11 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "1024x768",
@@ -706,7 +1447,11 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "1024x768",
@@ -717,7 +1462,11 @@
       "scrollWidth": 1024,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Cart"
     },
     {
       "viewport": "1024x768",
@@ -728,18 +1477,26 @@
       "scrollWidth": 1024,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
       "role": "student",
-      "expectedPath": "/student/orders/ORD-2612-1038",
-      "path": "/student/orders/ORD-2612-1038",
+      "expectedPath": "/student/orders/ORD-2612-9732",
+      "path": "/student/orders/ORD-2612-9732",
       "clientWidth": 1009,
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Orders"
     },
     {
       "viewport": "1024x768",
@@ -750,7 +1507,11 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "OverviewScanHistory"
+      ],
+      "activeTab": "Overview"
     },
     {
       "viewport": "1024x768",
@@ -761,7 +1522,11 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "OverviewScanHistory"
+      ],
+      "activeTab": "Scan"
     },
     {
       "viewport": "1024x768",
@@ -772,7 +1537,11 @@
       "scrollWidth": 1024,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "OverviewScanHistory"
+      ],
+      "activeTab": "History"
     },
     {
       "viewport": "1024x768",
@@ -783,7 +1552,9 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -794,7 +1565,9 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -805,7 +1578,9 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -816,7 +1591,9 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -827,7 +1604,9 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -838,7 +1617,9 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -849,7 +1630,9 @@
       "scrollWidth": 1009,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1024x768",
@@ -860,7 +1643,9 @@
       "scrollWidth": 1024,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -871,7 +1656,11 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Home"
     },
     {
       "viewport": "1440x900",
@@ -882,7 +1671,11 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "1440x900",
@@ -893,7 +1686,11 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Pantries"
     },
     {
       "viewport": "1440x900",
@@ -904,7 +1701,11 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Cart"
     },
     {
       "viewport": "1440x900",
@@ -915,18 +1716,26 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
       "role": "student",
-      "expectedPath": "/student/orders/ORD-2612-1038",
-      "path": "/student/orders/ORD-2612-1038",
+      "expectedPath": "/student/orders/ORD-2612-9732",
+      "path": "/student/orders/ORD-2612-9732",
       "clientWidth": 1425,
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "HomePantriesCartOrdersProfile"
+      ],
+      "activeTab": "Orders"
     },
     {
       "viewport": "1440x900",
@@ -937,7 +1746,11 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "OverviewScanHistory"
+      ],
+      "activeTab": "Overview"
     },
     {
       "viewport": "1440x900",
@@ -948,7 +1761,11 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "OverviewScanHistory"
+      ],
+      "activeTab": "Scan"
     },
     {
       "viewport": "1440x900",
@@ -959,7 +1776,11 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [
+        "OverviewScanHistory"
+      ],
+      "activeTab": "History"
     },
     {
       "viewport": "1440x900",
@@ -970,7 +1791,9 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -981,7 +1804,9 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -992,7 +1817,9 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -1003,7 +1830,9 @@
       "scrollWidth": 1425,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -1014,7 +1843,9 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -1025,7 +1856,9 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -1036,7 +1869,9 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     },
     {
       "viewport": "1440x900",
@@ -1047,7 +1882,9 @@
       "scrollWidth": 1440,
       "overflow": false,
       "brokenImages": [],
-      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;"
+      "bodyText": "Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data;",
+      "mobileNav": [],
+      "activeTab": ""
     }
   ],
   "diagnostics": {

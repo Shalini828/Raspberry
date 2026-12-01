@@ -198,7 +198,7 @@ const routeGroups = [
   { role: 'admin', paths: ['/admin/overview', '/admin/analytics', '/admin/inventory', '/admin/products', '/admin/orders', '/admin/pantries', '/admin/offers', '/admin/settings'] },
 ];
 const routeViewports = [];
-for (const [width, height] of [[375, 812], [768, 1024], [1024, 768], [1440, 900]]) {
+for (const [width, height] of [[375, 812], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
   await setViewport(width, height);
   for (const group of routeGroups) {
     const state = await evaluate(`JSON.parse(localStorage.getItem('swiggy-campus-pantry-storage')).state.activeRole`);
@@ -207,7 +207,7 @@ for (const [width, height] of [[375, 812], [768, 1024], [1024, 768], [1440, 900]
     }
     for (const path of group.paths) {
       await goto(path);
-      const result = await evaluate(`({path:location.pathname,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,brokenImages:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.currentSrc||i.src),bodyText:document.body.innerText.slice(0,120)})`);
+      const result = await evaluate(`(()=>{const nav=document.querySelector('nav[aria-label*="navigation" i]');return {path:location.pathname,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,brokenImages:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.currentSrc||i.src),bodyText:document.body.innerText.slice(0,120),mobileNav:nav?.innerText.trim().split('\\n')||[],activeTab:[...(nav?.querySelectorAll('a')||[])].find(a=>a.className.includes('text-brand-orange'))?.textContent.trim()||''}})()`);
       if (result.bodyText.includes('Loading Campus Pantry')) {
         await wait(1200);
         result.bodyText = await evaluate(`document.body.innerText.slice(0,120)`);
@@ -217,7 +217,18 @@ for (const [width, height] of [[375, 812], [768, 1024], [1024, 768], [1440, 900]
       if (result.bodyText.includes('Loading Campus Pantry')) throw new Error(`Route did not finish loading at ${width}px: ${path}`);
       if (result.overflow) throw new Error(`Horizontal overflow at ${width}px on ${path} (${result.scrollWidth}/${result.clientWidth})`);
       if (result.brokenImages.length) throw new Error(`Broken image at ${path}: ${result.brokenImages.join(', ')}`);
-      if (width === 375 && ['/student/home','/student/scan','/student/pantry','/student/cart','/student/checkout',`/student/orders/${receipt.order}`,'/attendant/overview','/admin/overview','/admin/inventory'].includes(path)) await screenshot(`view-${path.replaceAll('/', '-')}-375`);
+      if (width <= 768 && group.role !== 'admin') {
+        const expectedTabs = group.role === 'student' ? ['Home', 'Pantries', 'Cart', 'Orders', 'Profile'] : ['Overview', 'Scan', 'History'];
+        if (JSON.stringify(result.mobileNav) !== JSON.stringify(expectedTabs)) throw new Error(`Unexpected ${group.role} mobile navigation at ${width}px: ${JSON.stringify(result.mobileNav)}`);
+        const expectedActive = path.startsWith('/student/scan') ? 'Pantries' : path.startsWith('/student/pantry') ? 'Pantries' : path.startsWith('/student/orders') ? 'Orders' : path.split('/')[2] === 'overview' ? 'Overview' : path.split('/')[2] === 'history' ? 'History' : path.split('/')[2] === 'scan' ? 'Scan' : path.split('/')[2] === 'home' ? 'Home' : path.split('/')[2] === 'cart' ? 'Cart' : path.split('/')[2] === 'profile' ? 'Profile' : '';
+        if (expectedActive && !result.activeTab.includes(expectedActive)) throw new Error(`Incorrect active ${group.role} tab at ${path}: ${result.activeTab}`);
+      }
+      if (width <= 768 && group.role === 'admin') {
+        await clickButton('Open admin navigation');
+        await check('admin mobile drawer exposes every destination', `document.querySelector('[role="dialog"][aria-label="Admin navigation menu"] nav')?.querySelectorAll('a').length===8`);
+        await clickButton('Close navigation');
+      }
+      if (['/student/home', '/attendant/overview', '/admin/overview', '/admin/inventory'].includes(path)) await screenshot(`view-${path.replaceAll('/', '-')}-${width}`);
     }
   }
 }

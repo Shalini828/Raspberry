@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
@@ -17,6 +17,8 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
+import { MobileHeader } from '@/components/mobile/MobileHeader';
+import { MobilePageContainer } from '@/components/mobile/MobilePageContainer';
 
 const ADMIN_NAV = [
   { to: '/admin/overview', label: 'Overview', icon: LayoutDashboard },
@@ -34,6 +36,13 @@ export const AdminLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const adminAccount = useAppStore((s) => s.adminAccount);
   const logout = useAppStore((s) => s.logout);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setSidebarOpen(false); };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
 
   const renderLinks = (onClick?: () => void) => (
     <nav className="space-y-1">
@@ -83,10 +92,14 @@ export const AdminLayout: React.FC = () => {
         {sidebarOpen && (
           <div
             className="fixed inset-0 z-50 flex bg-ink-primary/40 lg:hidden"
+            role="presentation"
             onClick={() => setSidebarOpen(false)}
           >
             <aside
-              className="flex h-full w-64 flex-col bg-white shadow-elevated"
+              className="safe-area-top safe-area-bottom flex h-full w-[min(19rem,88vw)] flex-col bg-white shadow-elevated"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Admin navigation menu"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-surface-border px-4 py-4">
@@ -94,7 +107,8 @@ export const AdminLayout: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(false)}
-                  className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-subtle"
+                  aria-label="Close navigation"
+                  className="touch-target rounded-xl text-ink-muted hover:bg-surface-subtle"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -102,21 +116,27 @@ export const AdminLayout: React.FC = () => {
               <div className="flex-1 overflow-y-auto px-3 py-4">
                 {renderLinks(() => setSidebarOpen(false))}
               </div>
+              <div className="border-t border-surface-border p-3">
+                <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Switch demo role</p>
+                <RoleSwitcher />
+              </div>
             </aside>
           </div>
         )}
 
         {/* Main Panel */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-surface-border bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6">
+          <MobileHeader
+            title="Campus Pantry Control Center"
+            subtitle="Gautam Buddha University & Partner Campuses"
+            className="sticky top-0 z-20 border-b border-surface-border bg-white/95 backdrop-blur-md lg:hidden"
+            safeArea={false}
+            leading={<button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open admin navigation" aria-expanded={sidebarOpen} className="touch-target -ml-2 rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle"><Menu className="h-5 w-5" /></button>}
+            actions={<div className="hidden sm:block"><RoleSwitcher /></div>}
+          />
+
+          <header className="safe-area-top sticky top-0 z-20 hidden items-center justify-between gap-3 border-b border-surface-border bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:flex">
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="rounded-xl border border-surface-border p-2 text-ink-secondary hover:bg-surface-subtle lg:hidden"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
               <div>
                 <h1 className="text-sm font-bold text-ink-primary sm:text-base">
                   Campus Pantry Control Center
@@ -143,9 +163,9 @@ export const AdminLayout: React.FC = () => {
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6">
+          <MobilePageContainer className="!py-4 sm:!py-6">
             <Outlet />
-          </main>
+          </MobilePageContainer>
         </div>
       </div>
     </div>

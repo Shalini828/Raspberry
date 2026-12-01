@@ -5,6 +5,8 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
+import { BottomNavigation } from '@/components/mobile/BottomNavigation';
+import { MobilePageContainer } from '@/components/mobile/MobilePageContainer';
 
 const ATTENDANT_NAV = [
   { to: '/attendant/overview', label: 'Overview', icon: LayoutDashboard },
@@ -23,7 +25,7 @@ export const AttendantLayout: React.FC = () => {
   const activePantryId = attendantAccount?.assignedPantryId || openPantries[0]?.id || '';
 
   return (
-    <div className="min-h-screen bg-surface-canvas pb-20 lg:pb-0">
+    <div className="min-h-screen bg-surface-canvas">
       <DisclaimerBanner />
       <header className="sticky top-0 z-30 border-b border-surface-border bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -75,7 +77,7 @@ export const AttendantLayout: React.FC = () => {
                 navigate('/');
               }}
               title="Sign out"
-              className="rounded-xl border border-surface-border p-2 text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
+              className="touch-target rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -88,28 +90,14 @@ export const AttendantLayout: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <MobilePageContainer withBottomNavigation>
         <Outlet />
-      </main>
+      </MobilePageContainer>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md lg:hidden">
-        <div className="grid grid-cols-3">
-          {ATTENDANT_NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold ${
-                  isActive ? 'text-brand-orange' : 'text-ink-muted'
-                }`
-              }
-            >
-              <Icon className="h-5 w-5" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+      <BottomNavigation
+        label="Attendant navigation"
+        items={ATTENDANT_NAV.map(({ to, label, icon }) => ({ to, label: label === 'Scan Receipt' ? 'Scan' : label === 'Collection History' ? 'History' : label, icon, prominent: to.endsWith('/scan') }))}
+      />
     </div>
   );
 };

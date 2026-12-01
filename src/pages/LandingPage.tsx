@@ -1,363 +1,188 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  BadgeCheck,
-  Clock,
-  IndianRupee,
-  QrCode,
-  ShieldCheck,
-  ShoppingBag,
-  Sparkles,
-  Store,
-  Zap,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, BadgeCheck, Menu, PackageCheck, QrCode, ShoppingBag, Store, Timer, Truck, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
-import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { Button } from '@/components/common/Button';
-import { Badge } from '@/components/common/Badge';
-import { Card } from '@/components/common/Card';
-import { QrCodeView } from '@/components/common/QrCodeView';
-import { useAppStore } from '@/store/useAppStore';
-import { formatINR } from '@/utils/format';
+
+const steps = [
+  { title: 'Find Your Campus Pantry', shortTitle: 'Find your pantry', description: 'Visit a participating pantry inside your campus or hostel.', icon: QrCode },
+  { title: 'Shop What You Need', shortTitle: 'Shop your essentials', description: 'Choose everyday essentials from your selected pantry.', icon: ShoppingBag },
+  { title: 'Collect and Go', shortTitle: 'Collect your order', description: 'Show your receipt and pick up your order at the pantry.', icon: PackageCheck },
+];
+
+const benefits = [
+  { title: 'Zero Delivery Charges', description: 'Collect on campus without a delivery fee.', icon: Truck },
+  { title: 'Campus-Exclusive Access', description: 'A shopping experience designed for your campus.', icon: BadgeCheck },
+  { title: 'Pantry Stock Visibility', description: 'Check availability at your selected pantry.', icon: Store },
+  { title: 'Quick Counter Collection', description: 'Pick up your order directly at the counter.', icon: Timer },
+];
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const products = useAppStore((s) => s.products);
-  const switchDemoRole = useAppStore((s) => s.switchDemoRole);
-
-  const bundles = products.filter((p) => p.isBundle && p.isActive).slice(0, 4);
-
-  const handleExplorePantry = () => {
-    switchDemoRole('student');
-    navigate('/student/pantry');
-  };
-
-  const handleGetStarted = () => {
-    navigate('/auth');
-  };
+  const [menuOpen, setMenuOpen] = useState(false);
+  const getStarted = () => navigate('/auth');
+  const closeMenu = () => setMenuOpen(false);
+  const sectionLinks = [
+    { label: 'Home', href: '#home' },
+    { label: 'How It Works', href: '#how-it-works' },
+    { label: 'About', href: '#about' },
+  ];
 
   return (
-    <div className="min-h-screen bg-surface-canvas text-ink-primary">
-      <DisclaimerBanner />
-
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-surface-border bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+    <div className="min-h-screen bg-white text-ink-primary">
+      <header className="sticky top-0 z-30 border-b border-surface-border bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <BrandLogo to="/" />
-          <div className="flex items-center gap-3">
-            <div className="hidden md:block">
-              <RoleSwitcher />
-            </div>
-            <Button variant="outline" size="sm" onClick={() => navigate('/auth')}>
-              Sign In
-            </Button>
-            <Button size="sm" onClick={handleGetStarted}>
-              Get Started
-            </Button>
+
+          <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">
+            {sectionLinks.map(({ label, href }) => (
+              <a key={href} href={href} className="text-sm font-medium text-ink-secondary transition-colors hover:text-brand-orange">{label}</a>
+            ))}
+          </nav>
+
+          <div className="hidden items-center gap-2 lg:flex">
+            <Link to="/auth" className="rounded-lg border border-surface-border px-4 py-2 text-sm font-semibold text-ink-primary transition-colors hover:border-brand-orange hover:text-brand-orange">Sign In</Link>
+            <Button size="sm" onClick={getStarted}>Get Started</Button>
           </div>
+
+          <button
+            type="button"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="grid h-10 w-10 place-items-center rounded-lg border border-surface-border text-ink-primary transition-colors hover:bg-surface-subtle lg:hidden"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
-        <div className="border-t border-surface-border/70 px-4 py-1.5 md:hidden">
-          <div className="flex justify-center">
-            <RoleSwitcher />
+
+        <nav id="mobile-navigation" aria-label="Mobile navigation" className={`${menuOpen ? 'block' : 'hidden'} border-t border-surface-border bg-white px-5 py-3 lg:hidden`}>
+          <div className="mx-auto flex max-w-6xl flex-col gap-1">
+            {sectionLinks.map(({ label, href }) => (
+              <a key={href} href={href} onClick={closeMenu} className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-secondary hover:bg-surface-subtle hover:text-brand-orange">{label}</a>
+            ))}
+            <Link to="/auth" onClick={closeMenu} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-primary hover:bg-surface-subtle">Sign In</Link>
+            <Button size="sm" className="mt-1 w-full" onClick={() => { closeMenu(); getStarted(); }}>Get Started</Button>
           </div>
-        </div>
+        </nav>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-surface-border bg-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-brand-orange-muted bg-brand-orange-light px-3.5 py-1.5 text-xs font-bold text-brand-orange-hover">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Pilot Prototype • Gautam Buddha University Hostels</span>
-            </div>
-
-            <h1 className="text-4xl font-extrabold tracking-tight text-ink-primary sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
-              Your Campus. Your Pantry.{' '}
-              <span className="text-brand-orange">Your Convenience.</span>
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-              Scan the QR inside your hostel lobby, pick midnight snacks, beverages, and exam-week bundles from live shelf stock, pay digitally with{' '}
-              <strong className="font-bold text-ink-primary">₹0 delivery fee</strong>, and collect in seconds.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button size="lg" onClick={handleGetStarted} rightIcon={<ArrowRight className="h-4 w-4" />}>
-                Get Started
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={handleExplorePantry}
-                leftIcon={<Store className="h-4 w-4 text-brand-orange" />}
-              >
-                Explore Campus Pantry
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4 border-t border-surface-border pt-6 sm:max-w-md">
-              <div>
-                <p className="text-xl font-extrabold text-ink-primary">₹0</p>
-                <p className="text-xs font-medium text-ink-muted">Delivery & Handling</p>
-              </div>
-              <div>
-                <p className="text-xl font-extrabold text-ink-primary">2:30 AM</p>
-                <p className="text-xs font-medium text-ink-muted">Hostel Pantry Hours</p>
-              </div>
-              <div>
-                <p className="text-xl font-extrabold text-ink-primary">30 sec</p>
-                <p className="text-xs font-medium text-ink-muted">QR Counter Pickup</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Hero Preview Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-surface-border bg-surface-canvas p-6 shadow-card">
-              <div className="flex items-center justify-between border-b border-surface-border pb-4">
-                <div>
-                  <Badge variant="orange">Live Demo Pantry</Badge>
-                  <h3 className="mt-2 text-lg font-bold text-ink-primary">
-                    Vivekananda Hostel Pantry
-                  </h3>
-                  <p className="text-xs text-ink-muted">Ground Floor Lobby • Open till 2:30 AM</p>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-status-success-bg px-2.5 py-1 text-xs font-bold text-status-success">
-                  ● Open
-                </span>
-              </div>
-
-              <div className="my-5 flex flex-col items-center gap-3 rounded-2xl bg-white p-5 text-center border border-surface-border">
-                <QrCodeView value="SCP:PANTRY:GBU-VIV-01" size={148} label="GBU-VIV-01" />
-                <p className="text-xs font-medium text-ink-secondary">
-                  Scan this pantry code or jump directly into the live student shopping demo
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <Button
-                  variant="primary"
-                  className="w-full"
-                  onClick={() => {
-                    switchDemoRole('student');
-                    navigate('/student/scan');
-                  }}
-                  leftIcon={<QrCode className="h-4 w-4" />}
-                >
-                  Try QR Scanner
-                </Button>
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => {
-                    switchDemoRole('admin');
-                    navigate('/admin/overview');
-                  }}
-                >
-                  Admin SaaS View
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        <div className="mb-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-orange">
-              Scan. Shop. Collect.
-            </p>
-            <h2 className="mt-1 text-2xl font-extrabold text-ink-primary sm:text-3xl">
-              How Swiggy Campus Pantry Works
-            </h2>
-          </div>
-          <p className="max-w-md text-sm text-ink-secondary">
-            Zero waiting for outside gate delivery. Built specifically for verified university hostels.
-          </p>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            {
-              step: '01',
-              title: 'Scan QR',
-              desc: 'Scan the QR sticker at your hostel or library pantry counter to load real-time shelf inventory.',
-              icon: QrCode,
-            },
-            {
-              step: '02',
-              title: 'Shop Essentials',
-              desc: 'Browse noodles, cold coffee, snacks, and student bundles with instant student-only offers and ₹0 delivery fee.',
-              icon: ShoppingBag,
-            },
-            {
-              step: '03',
-              title: 'Collect Instantly',
-              desc: 'Pay digitally, receive a tamper-proof QR receipt, and show it to the pantry attendant for instant handover.',
-              icon: Zap,
-            },
-          ].map(({ step, title, desc, icon: Icon }) => (
-            <Card key={step} hover className="relative overflow-hidden p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-orange-light text-brand-orange">
-                  <Icon className="h-6 w-6" />
-                </div>
-                <span className="text-2xl font-extrabold text-surface-border">{step}</span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold text-ink-primary">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{desc}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* Featured Student Bundles */}
-      <section className="border-y border-surface-border bg-white py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-brand-orange">
-                Student Combos
+      <main>
+        <section id="home" className="scroll-mt-20 bg-[#FFF7F0] px-5 py-12 sm:px-8 sm:py-14 lg:py-16">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-bold tracking-[0.16em] text-brand-orange">A BETTER WAY TO SHOP ON CAMPUS</p>
+              <h1 className="mt-4 max-w-2xl text-4xl font-extrabold leading-tight tracking-tight text-ink-primary sm:text-5xl lg:text-4xl xl:text-5xl">
+                <span className="block">Your Campus. Your Pantry.</span>
+                <span className="block text-brand-orange">Your Convenience.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-ink-secondary sm:text-lg">
+                Everyday essentials are closer than ever. Shop from your campus pantry and collect your order conveniently.
               </p>
-              <h2 className="mt-1 text-2xl font-extrabold text-ink-primary sm:text-3xl">
-                Featured Student Bundles
-              </h2>
-            </div>
-            <Button variant="outline" onClick={handleExplorePantry} rightIcon={<ArrowRight className="h-4 w-4" />}>
-              View Full Catalogue
-            </Button>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {bundles.map((bundle) => (
-              <Card key={bundle.id} hover padding="none" className="overflow-hidden flex flex-col">
-                <div className="relative bg-surface-subtle p-3">
-                  <img
-                    src={bundle.imageUrl}
-                    alt={bundle.name}
-                    className="h-40 w-full rounded-xl object-contain"
-                  />
-                  <Badge variant="orange" className="absolute left-5 top-5">
-                    Save {formatINR(bundle.mrp - bundle.sellingPrice)}
-                  </Badge>
-                </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <h3 className="text-base font-bold text-ink-primary">{bundle.name}</h3>
-                  <p className="mt-1 line-clamp-2 flex-1 text-xs leading-relaxed text-ink-secondary">
-                    {bundle.description}
-                  </p>
-                  <div className="mt-4 flex items-center justify-between border-t border-surface-border pt-3">
-                    <div>
-                      <span className="text-lg font-extrabold text-ink-primary">
-                        {formatINR(bundle.sellingPrice)}
-                      </span>
-                      <span className="ml-1.5 text-xs text-ink-muted line-through">
-                        {formatINR(bundle.mrp)}
-                      </span>
-                    </div>
-                    <Button size="sm" onClick={handleExplorePantry}>
-                      Shop Bundle
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Benefits Section */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        <div className="mb-8 text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-brand-orange">
-            Built For Campus Life
-          </p>
-          <h2 className="mt-1 text-2xl font-extrabold text-ink-primary sm:text-3xl">
-            Why Students & Universities Love Campus Pantry
-          </h2>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              icon: IndianRupee,
-              title: 'Always ₹0 Delivery Fee',
-              desc: 'No surge fees, no small-cart penalties, and hostel-friendly MRP & bundle pricing.',
-            },
-            {
-              icon: BadgeCheck,
-              title: 'Verified Campus Exclusive',
-              desc: 'Institutional email + Student ID verification keeps pantries exclusive to campus residents.',
-            },
-            {
-              icon: Clock,
-              title: 'Late-Night Availability',
-              desc: 'Check live hostel stock before walking down at 1:30 AM during project deadlines.',
-            },
-            {
-              icon: ShieldCheck,
-              title: 'Tamper-Proof QR Receipts',
-              desc: 'Single-use digital QR receipts ensure fast attendant verification and zero duplicate claims.',
-            },
-          ].map(({ icon: Icon, title, desc }) => (
-            <Card key={title} className="p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-orange-light text-brand-orange">
-                <Icon className="h-5 w-5" />
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Button size="lg" onClick={getStarted} rightIcon={<ArrowRight className="h-4 w-4" />}>Get Started</Button>
+                <a href="#how-it-works" className="inline-flex h-12 items-center justify-center rounded-xl border border-surface-border bg-white px-5 text-sm font-semibold text-ink-primary transition-colors hover:border-brand-orange hover:text-brand-orange">Explore How It Works</a>
               </div>
-              <h3 className="mt-4 text-base font-bold text-ink-primary">{title}</h3>
-              <p className="mt-1.5 text-sm text-ink-secondary">{desc}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
+            </div>
 
-      {/* Footer */}
-      <footer className="border-t border-surface-border bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-6">
+            <aside aria-label="Campus shopping, made simple" className="rounded-2xl border border-orange-100 bg-white p-6 shadow-sm sm:p-7 lg:col-span-5">
+              <div className="mb-2 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-brand-orange">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" /> CAMPUS SHOPPING, MADE SIMPLE
+              </div>
+              <div className="divide-y divide-surface-border">
+                {steps.map(({ shortTitle, icon: Icon }, index) => (
+                  <div key={shortTitle} className="flex items-center gap-4 py-4 first:pt-3 last:pb-1">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-orange-light text-brand-orange"><Icon className="h-5 w-5" /></span>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="text-xs font-bold tabular-nums text-ink-muted">0{index + 1}</span>
+                      <span className="text-sm font-semibold text-ink-primary sm:text-base">{shortTitle}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="how-it-works" className="scroll-mt-20 px-5 py-11 sm:px-8 sm:py-12 lg:py-16">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-7 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold tracking-[0.14em] text-brand-orange">THREE SIMPLE STEPS</p>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">How It Works</h2>
+              </div>
+            </div>
+            <div className="grid gap-7 lg:grid-cols-3 lg:gap-8">
+              {steps.map(({ title, description, icon: Icon }, index) => (
+                <article key={title} className="border-b border-surface-border pb-6 last:border-0 lg:border-0 lg:pb-0">
+                  <div className="flex items-center gap-4">
+                    <span className="text-4xl font-bold leading-none tracking-tight text-orange-100">0{index + 1}</span>
+                    <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-orange-light text-brand-orange"><Icon className="h-5 w-5" /></span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold text-ink-primary">{title}</h3>
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-ink-secondary">{description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="benefits" className="border-y border-orange-100 bg-[#FFF7F0] px-5 py-11 sm:px-8 sm:py-12 lg:py-16">
+          <div className="mx-auto max-w-6xl">
+            <div className="mb-6">
+              <p className="text-xs font-bold tracking-[0.14em] text-brand-orange">CAMPUS PANTRY BENEFITS</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">A little more convenient, every day.</h2>
+            </div>
+            <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
+              {benefits.map(({ title, description, icon: Icon }) => (
+                <article key={title} className="flex items-start gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-brand-orange ring-1 ring-orange-100"><Icon className="h-4 w-4" /></span>
+                  <div><h3 className="text-sm font-bold leading-5 text-ink-primary">{title}</h3><p className="mt-1 text-xs leading-5 text-ink-secondary">{description}</p></div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="about" className="scroll-mt-20 px-5 py-11 sm:px-8 sm:py-12 lg:py-16">
+          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 sm:items-center sm:gap-10 lg:grid-cols-5">
+            <div className="lg:col-span-3">
+              <p className="text-xs font-bold tracking-[0.14em] text-brand-orange">ABOUT CAMPUS PANTRY</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">Everyday Essentials, Closer to You.</h2>
+            </div>
+            <p className="max-w-prose text-base leading-7 text-ink-secondary lg:col-span-2">
+              Campus Pantry connects physical campus stores with a convenient digital shopping experience. Students can discover everyday essentials, place an order and collect it directly from their campus pantry.
+            </p>
+          </div>
+        </section>
+
+        <section className="px-5 pb-11 sm:px-8 sm:pb-12 lg:pb-16">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded-2xl bg-ink-primary px-6 py-9 text-white sm:flex-row sm:items-center sm:justify-between sm:px-9 sm:py-10">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">Make Campus Shopping Simpler.</h2>
+              <p className="mt-2 text-base leading-6 text-white/75">Your everyday essentials are just a few steps away.</p>
+            </div>
+            <Button onClick={getStarted} rightIcon={<ArrowRight className="h-4 w-4" />}>Get Started</Button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-surface-border bg-white px-5 py-6 sm:px-8">
+        <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 sm:items-center">
           <div>
             <BrandLogo to="/" />
-            <p className="mt-2 max-w-md text-xs text-ink-muted">
-              Independent prototype demonstrating a proposed Swiggy Campus Pantry integration for Gautam Buddha University and partner campuses. All payments, verifications, and orders are simulated locally.
-            </p>
+            <p className="mt-2 max-w-sm text-xs leading-5 text-ink-muted">Everyday essentials, available at your campus pantry.</p>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                switchDemoRole('student');
-                navigate('/student/home');
-              }}
-            >
-              Student Demo
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                switchDemoRole('attendant');
-                navigate('/attendant/overview');
-              }}
-            >
-              Attendant Demo
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                switchDemoRole('admin');
-                navigate('/admin/overview');
-              }}
-            >
-              Admin Demo
-            </Button>
-          </div>
+          <nav aria-label="Footer navigation" style={{ columnGap: '1rem', rowGap: '0.75rem' }} className="flex flex-wrap items-center text-sm font-medium text-ink-secondary sm:justify-self-end">
+            <a href="#home" className="whitespace-nowrap px-1 hover:text-brand-orange">Home</a>
+            <a href="#how-it-works" className="whitespace-nowrap px-1 hover:text-brand-orange">How It Works</a>
+            <a href="#about" className="whitespace-nowrap px-1 hover:text-brand-orange">About</a>
+            <Link to="/auth" className="whitespace-nowrap px-1 hover:text-brand-orange">Sign In</Link>
+            <button onClick={getStarted} className="whitespace-nowrap px-1 font-semibold text-brand-orange hover:text-brand-orange-hover">Get Started</button>
+          </nav>
         </div>
+        <div className="mx-auto mt-5 max-w-6xl border-t border-surface-border pt-4 text-xs text-ink-muted">© {new Date().getFullYear()} Swiggy Campus Pantry</div>
       </footer>
     </div>
   );

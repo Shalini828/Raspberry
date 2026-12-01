@@ -13,6 +13,8 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
+import { BottomNavigation } from '@/components/mobile/BottomNavigation';
+import { MobilePageContainer } from '@/components/mobile/MobilePageContainer';
 
 const NAV_ITEMS = [
   { to: '/student/home', label: 'Home', icon: Home },
@@ -34,7 +36,7 @@ export const StudentLayout: React.FC = () => {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-surface-canvas pb-20 lg:pb-0">
+    <div className="min-h-screen bg-surface-canvas">
       <DisclaimerBanner />
       <header className="sticky top-0 z-30 border-b border-surface-border bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -88,7 +90,7 @@ export const StudentLayout: React.FC = () => {
                 navigate('/');
               }}
               title="Sign out"
-              className="rounded-xl border border-surface-border p-2 text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
+              className="touch-target rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -101,36 +103,20 @@ export const StudentLayout: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <MobilePageContainer withBottomNavigation>
         <Outlet />
-      </main>
+      </MobilePageContainer>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md lg:hidden">
-        <div className="grid grid-cols-6">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition ${
-                  isActive ? 'text-brand-orange' : 'text-ink-muted hover:text-ink-primary'
-                }`
-              }
-            >
-              <div className="relative">
-                <Icon className="h-5 w-5" />
-                {to === '/student/cart' && cartCount > 0 && (
-                  <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-bold text-white">
-                    {cartCount}
-                  </span>
-                )}
-              </div>
-              <span className="truncate">{label.replace('Explore ', '')}</span>
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+      <BottomNavigation
+        label="Student navigation"
+        items={[
+          { to: '/student/home', label: 'Home', icon: Home },
+          { to: '/student/pantry', label: 'Pantries', icon: ShoppingBag, activePaths: ['/student/scan'] },
+          { to: '/student/cart', label: 'Cart', icon: ShoppingCart, badge: cartCount },
+          { to: '/student/orders', label: 'Orders', icon: ReceiptText, activePaths: ['/student/orders/'] },
+          { to: '/student/profile', label: 'Profile', icon: User },
+        ]}
+      />
     </div>
   );
 };

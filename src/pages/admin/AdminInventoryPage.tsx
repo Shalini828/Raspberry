@@ -121,7 +121,76 @@ export const AdminInventoryPage: React.FC = () => {
       </Card>
 
       {/* Inventory Table */}
-      <Card padding="none" className="overflow-hidden">
+      <div className="space-y-3 lg:hidden">
+        {rows.map(({ inv, product, pantry, status, daysToExpiry, nearingExpiry }) => (
+          <Card key={`mobile-${inv.id}`} className="space-y-4 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-bold text-ink-primary">{product?.name}</p>
+                <p className="text-xs text-ink-muted">{product?.category} · {formatINR(product?.sellingPrice ?? 0)}</p>
+                <p className="mt-1 text-xs text-ink-secondary">{pantry?.name} · {inv.reservedQty} reserved</p>
+                {inv.discrepancyCount ? (
+                  <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-status-danger">
+                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                    {inv.discrepancyCount} discrepancy: {inv.discrepancyNote}
+                  </p>
+                ) : null}
+              </div>
+              <Badge variant={status === 'in_stock' ? 'success' : status === 'low_stock' ? 'warning' : 'danger'}>
+                {status.replace('_', ' ')}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-xs font-semibold text-ink-secondary">
+                Available
+                <input
+                  type="number"
+                  min={0}
+                  aria-label={`Available quantity for ${product?.name}`}
+                  value={inv.availableQty}
+                  onChange={(e) => updateInventoryItem(inv.id, { availableQty: Math.max(0, Number(e.target.value) || 0) })}
+                  className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2 text-sm font-bold focus:border-brand-orange focus:outline-none"
+                />
+              </label>
+              <label className="text-xs font-semibold text-ink-secondary">
+                Reorder at
+                <input
+                  type="number"
+                  min={1}
+                  aria-label={`Reorder threshold for ${product?.name}`}
+                  value={inv.reorderThreshold}
+                  onChange={(e) => updateInventoryItem(inv.id, { reorderThreshold: Math.max(1, Number(e.target.value) || 1) })}
+                  className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2 text-sm font-semibold focus:border-brand-orange focus:outline-none"
+                />
+              </label>
+              <label className="col-span-2 text-xs font-semibold text-ink-secondary">
+                Expiry date
+                <input
+                  type="date"
+                  aria-label={`Expiry date for ${product?.name}`}
+                  value={inv.expiryDate}
+                  onChange={(e) => updateInventoryItem(inv.id, { expiryDate: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2 text-sm focus:border-brand-orange focus:outline-none"
+                />
+                {nearingExpiry && status !== 'expired' && <span className="mt-1 block text-[11px] font-bold text-status-warning">{daysToExpiry} days remaining</span>}
+              </label>
+            </div>
+
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              leftIcon={<Plus className="h-3 w-3" />}
+              onClick={() => updateInventoryItem(inv.id, { availableQty: inv.availableQty + 20, discrepancyCount: 0, discrepancyNote: undefined })}
+            >
+              Restock +20
+            </Button>
+          </Card>
+        ))}
+      </div>
+
+      <Card padding="none" className="hidden overflow-hidden lg:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-surface-border bg-surface-subtle text-xs font-bold uppercase text-ink-muted">
