@@ -1,0 +1,90 @@
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    DateTime,
+    ForeignKey,
+    UniqueConstraint
+)
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+
+from app.database.base import Base
+
+
+class Student(Base):
+    __tablename__ = "students"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "university_id",
+            "enrollment_number",
+            name="uq_student_university_enrollment"
+        ),
+    )
+
+    student_id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.user_id"),
+        nullable=False,
+        unique=True
+    )
+
+    university_id = Column(
+        Integer,
+        ForeignKey("universities.university_id"),
+        nullable=False
+    )
+
+    hostel_id = Column(
+        Integer,
+        ForeignKey("hostels.hostel_id"),
+        nullable=True
+    )
+
+    enrollment_number = Column(String(100), nullable=False)
+
+    verification_status = Column(
+        String(30),
+        nullable=False,
+        default="pending"
+    )
+
+    verification_method = Column(String(50), nullable=True)
+
+    verification_valid_until = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+
+    review_notes = Column(String(500), nullable=True)
+
+    verification_attempts = Column(
+        Integer,
+        nullable=False,
+        default=0
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    user = relationship(
+        "User",
+        back_populates="student"
+    )
+
+    university = relationship(
+        "University",
+        back_populates="students"
+    )
+
+    hostel = relationship(
+        "Hostel",
+        back_populates="students"
+    )
