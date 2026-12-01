@@ -1,0 +1,63 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { GraduationCap, ShieldCheck, Store } from 'lucide-react';
+import { useAppStore } from '@/store/useAppStore';
+import { UserRole } from '@/types';
+
+const ROLE_OPTIONS: { role: UserRole; label: string; route: string; icon: React.ReactNode }[] = [
+  {
+    role: 'student',
+    label: 'Student',
+    route: '/student/home',
+    icon: <GraduationCap className="h-3.5 w-3.5" />,
+  },
+  {
+    role: 'attendant',
+    label: 'Attendant',
+    route: '/attendant/overview',
+    icon: <Store className="h-3.5 w-3.5" />,
+  },
+  {
+    role: 'admin',
+    label: 'Admin',
+    route: '/admin/overview',
+    icon: <ShieldCheck className="h-3.5 w-3.5" />,
+  },
+];
+
+export const RoleSwitcher: React.FC = () => {
+  const navigate = useNavigate();
+  const activeRole = useAppStore((s) => s.activeRole);
+  const switchDemoRole = useAppStore((s) => s.switchDemoRole);
+
+  const handleSwitch = (role: UserRole, route: string) => {
+    switchDemoRole(role);
+    navigate(route);
+  };
+
+  return (
+    <div className="inline-flex items-center gap-1 rounded-xl border border-surface-border bg-surface-subtle p-1">
+      <span className="hidden px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted lg:inline">
+        Demo Role:
+      </span>
+      {ROLE_OPTIONS.map((opt) => {
+        const isActive = activeRole === opt.role;
+        return (
+          <button
+            key={opt.role}
+            type="button"
+            onClick={() => handleSwitch(opt.role, opt.route)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+              isActive
+                ? 'bg-brand-orange text-white shadow-xs'
+                : 'text-ink-secondary hover:bg-white hover:text-ink-primary'
+            }`}
+          >
+            {opt.icon}
+            <span>{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
