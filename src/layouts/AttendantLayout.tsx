@@ -23,13 +23,13 @@ export const AttendantLayout: React.FC = () => {
   const activePantryId = attendantAccount?.assignedPantryId || openPantries[0]?.id || '';
 
   return (
-    <div className="min-h-screen bg-surface-canvas pb-20 md:pb-0">
+    <div className="min-h-screen bg-surface-canvas pb-20 lg:pb-0">
       <DisclaimerBanner />
       <header className="sticky top-0 z-30 border-b border-surface-border bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
             <BrandLogo to="/attendant/overview" subtitle="Pantry Attendant Console" />
-            <nav className="hidden items-center gap-1 md:flex">
+            <nav className="hidden items-center gap-1 lg:flex">
               {ATTENDANT_NAV.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
@@ -65,7 +65,9 @@ export const AttendantLayout: React.FC = () => {
                 ))}
               </select>
             </div>
-            <RoleSwitcher />
+            <div className="hidden xl:block">
+              <RoleSwitcher />
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -79,13 +81,18 @@ export const AttendantLayout: React.FC = () => {
             </button>
           </div>
         </div>
+        <div className="border-t border-surface-border/70 px-4 py-1.5 xl:hidden">
+          <div className="flex justify-center">
+            <RoleSwitcher />
+          </div>
+        </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md lg:hidden">
         <div className="grid grid-cols-3">
           {ATTENDANT_NAV.map(({ to, label, icon: Icon }) => (
             <NavLink

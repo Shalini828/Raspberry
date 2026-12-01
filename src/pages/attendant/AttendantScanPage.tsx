@@ -39,28 +39,26 @@ export const AttendantScanPage: React.FC = () => {
   const [cameraHint, setCameraHint] = useState<string | null>(null);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const scanInProgressRef = useRef(false);
   const regionId = 'attendant-receipt-qr-reader';
 
-  const stopCamera = async () => {
-    if (scannerRef.current) {
-      try {
-        await scannerRef.current.stop();
-        scannerRef.current.clear();
-      } catch {
-        // Ignore stop errors
-      }
-      scannerRef.current = null;
+  const stopCamera = async (updateUi = true) => {
+    const scanner = scannerRef.current;
+    scannerRef.current = null;
+    if (scanner) {
+      try { await scanner.stop(); } catch { /* Scanner may not have started. */ }
+      try { scanner.clear(); } catch { /* The reader can already be detached. */ }
     }
-    setCameraActive(false);
+    if (updateUi) setCameraActive(false);
   };
 
   useEffect(() => {
     return () => {
-      void stopCamera();
+      void stopCamera(false);
     };
   }, []);
 
-  const verifyCode = (rawInput: string) => {
+  const verifyCode = (rawInput: string): boolean => {
     setErrorMessage(null);
     setSuccessBanner(null);
     setVerifiedOrder(null);
@@ -72,9 +70,10 @@ export const AttendantScanPage: React.FC = () => {
     );
     if (!res.success || !res.data) {
       setErrorMessage(res.message || 'Receipt verification failed.');
-      return;
+      return false;
     }
     setVerifiedOrder(res.data);
+    return true;
   };
 
   useEffect(() => {
@@ -85,6 +84,8 @@ export const AttendantScanPage: React.FC = () => {
   }, [prefillCode]);
 
   const startCamera = async () => {
+    if (scannerRef.current) return;
+    scanInProgressRef.current = false;
     setCameraHint('Starting camera...');
     try {
       const qr = new Html5Qrcode(regionId);
@@ -93,14 +94,17 @@ export const AttendantScanPage: React.FC = () => {
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 230, height: 230 } },
         (decoded) => {
-          verifyCode(decoded);
-          void stopCamera();
+          if (scanInProgressRef.current) return;
+          scanInProgressRef.current = true;
+          if (verifyCode(decoded)) void stopCamera();
+          else scanInProgressRef.current = false;
         },
         () => {}
       );
       setCameraActive(true);
       setCameraHint(null);
     } catch {
+      await stopCamera(false);
       setCameraActive(false);
       setCameraHint(
         'Camera unavailable or permission denied. Enter the receipt code manually or pick a demo order below.'
@@ -157,7 +161,7 @@ export const AttendantScanPage: React.FC = () => {
                 <h2 className="text-base font-bold text-ink-primary">QR Camera</h2>
               </div>
               {cameraActive ? (
-                <Button size="sm" variant="outline" onClick={stopCamera} leftIcon={<CameraOff className="h-4 w-4" />}>
+                <Button size="sm" variant="outline" onClick={() => void stopCamera()} leftIcon={<CameraOff className="h-4 w-4" />}>
                   Stop
                 </Button>
               ) : (

@@ -34,13 +34,13 @@ export const StudentLayout: React.FC = () => {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-surface-canvas pb-20 md:pb-0">
+    <div className="min-h-screen bg-surface-canvas pb-20 lg:pb-0">
       <DisclaimerBanner />
       <header className="sticky top-0 z-30 border-b border-surface-border bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
             <BrandLogo to="/student/home" />
-            <nav className="hidden items-center gap-1 md:flex">
+            <nav className="hidden items-center gap-1 lg:flex">
               {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
@@ -66,14 +66,14 @@ export const StudentLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="hidden sm:block">
+            <div className="hidden xl:block">
               <RoleSwitcher />
             </div>
             {student && (
               <button
                 type="button"
                 onClick={() => navigate('/student/profile')}
-                className="hidden items-center gap-2 rounded-xl border border-surface-border bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-ink-primary hover:bg-white lg:inline-flex"
+              className="hidden items-center gap-2 rounded-xl border border-surface-border bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-ink-primary hover:bg-white xl:inline-flex"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-orange text-[11px] font-bold text-white">
                   {student.name.charAt(0)}
@@ -94,7 +94,7 @@ export const StudentLayout: React.FC = () => {
             </button>
           </div>
         </div>
-        <div className="border-t border-surface-border/70 px-4 py-1.5 sm:hidden">
+        <div className="border-t border-surface-border/70 px-4 py-1.5 xl:hidden">
           <div className="flex justify-center">
             <RoleSwitcher />
           </div>
@@ -106,7 +106,7 @@ export const StudentLayout: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md lg:hidden">
         <div className="grid grid-cols-6">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink

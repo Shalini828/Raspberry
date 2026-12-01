@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_ORDERS } from '@/data/mockData';
 import { useAppStore } from './useAppStore';
+import { pantryService } from '@/services/pantryService';
+import { Product } from '@/types';
 
 describe('shared attendant order state', () => {
   it('enforces assigned pantry and makes collection single-use', () => {
@@ -41,5 +43,62 @@ describe('shared attendant order state', () => {
     const duplicate = useAppStore.getState().placeSimulatedOrder({ paymentMethod: 'upi', simulateSuccess: true, idempotencyKey: 'store-success' });
     expect(duplicate.order?.id).toBe(placed.order?.id);
     expect(useAppStore.getState().inventory.find((item) => item.pantryId === pantryId && item.productId === productId)!.availableQty).toBe(stockBefore - 1);
+  });
+
+  it('clears a cart when switching pantries and preserves pantry-specific stock', () => {
+    useAppStore.getState().resetDemoState();
+    useAppStore.getState().loginStudent('arjun.sharma@gbu.ac.in', 'password123');
+    const store = useAppStore.getState();
+    const productId = 'prod-maggi-masala';
+    expect(store.addToCart(productId, 'pantry-gbu-viv').ok).toBe(true);
+    const firstPantryStock = store.inventory.find((item) => item.pantryId === 'pantry-gbu-viv' && item.productId === productId)!.availableQty;
+    const secondPantryStock = store.inventory.find((item) => item.pantryId === 'pantry-gbu-ary' && item.productId === productId)!.availableQty;
+
+    useAppStore.getState().selectPantry('pantry-gbu-ary');
+    expect(useAppStore.getState().selectedPantryId).toBe('pantry-gbu-ary');
+    expect(useAppStore.getState().cart).toHaveLength(0);
+    expect(useAppStore.getState().inventory.find((item) => item.pantryId === 'pantry-gbu-viv' && item.productId === productId)!.availableQty).toBe(firstPantryStock);
+    expect(useAppStore.getState().inventory.find((item) => item.pantryId === 'pantry-gbu-ary' && item.productId === productId)!.availableQty).toBe(secondPantryStock);
+  });
+
+  it('reflects admin product and inventory changes in the student catalogue', () => {
+    useAppStore.getState().resetDemoState();
+    const created: Omit<Product, 'id'> = {
+      sku: `TEST-${Date.now()}`,
+      name: 'Demo Test Product',
+      brand: 'Campus Test',
+      category: 'Snacks and biscuits',
+      description: 'Test product for student catalogue updates.',
+      mrp: 30,
+      sellingPrice: 25,
+      taxRatePercent: 5,
+      unit: '1 pack',
+      imageUrl: 'data:image/svg+xml,test',
+      isActive: true,
+    };
+    useAppStore.getState().addProduct(created, 7);
+    const added = useAppStore.getState().products.find((item) => item.sku === created.sku)!;
+    const catalogue = pantryService.buildPantryCatalogue('pantry-gbu-viv', useAppStore.getState().products, useAppStore.getState().inventory);
+    expect(catalogue.find((entry) => entry.product.id === added.id)?.inventory.availableQty).toBe(7);
+
+    const inventoryRow = useAppStore.getState().inventory.find((item) => item.pantryId === 'pantry-gbu-viv' && item.productId === added.id)!;
+    useAppStore.getState().updateInventoryItem(inventoryRow.id, { availableQty: 3 });
+    useAppStore.getState().updateProduct(added.id, { isActive: false });
+    const updatedCatalogue = pantryService.buildPantryCatalogue('pantry-gbu-viv', useAppStore.getState().products, useAppStore.getState().inventory);
+    expect(updatedCatalogue.some((entry) => entry.product.id === added.id)).toBe(false);
+    expect(useAppStore.getState().inventory.find((item) => item.id === inventoryRow.id)?.availableQty).toBe(3);
+    useAppStore.getState().resetDemoState();
+  });
+
+  it('persists shared mock data but excludes in-memory ID previews and credentials', () => {
+    useAppStore.getState().resetDemoState();
+    useAppStore.setState({ idCardPreviews: { 'stu-arjun': 'data:image/png;base64,private' } });
+    useAppStore.getState().setPromoCode('HOSTEL15');
+    const persisted = localStorage.getItem('swiggy-campus-pantry-storage');
+    expect(persisted).toBeTruthy();
+    expect(persisted).not.toContain('private');
+    expect(persisted).not.toContain('password123');
+    expect(JSON.parse(persisted!).state.appliedPromoCode).toBe('HOSTEL15');
+    useAppStore.getState().resetDemoState();
   });
 });

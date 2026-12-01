@@ -31,13 +31,13 @@ export const AdminSettingsPage: React.FC = () => {
         </div>
 
         <div className="space-y-2 rounded-xl bg-surface-canvas p-4 text-xs">
-          <div className="flex justify-between gap-4">
-            <span className="font-semibold text-ink-muted">API Base URL (VITE_API_BASE_URL)</span>
-            <code className="font-mono font-bold text-ink-primary">{API_CONFIG.baseUrl}</code>
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <span className="break-words font-semibold text-ink-muted">API Base URL (VITE_API_BASE_URL)</span>
+            <code className="break-all font-mono font-bold text-ink-primary sm:text-right">{API_CONFIG.baseUrl}</code>
           </div>
-          <div className="flex justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:justify-between sm:gap-4">
             <span className="font-semibold text-ink-muted">Target Stack</span>
-            <span className="font-semibold text-ink-primary">
+            <span className="break-words font-semibold text-ink-primary sm:text-right">
               Python FastAPI + PostgreSQL + SQLAlchemy + JWT
             </span>
           </div>

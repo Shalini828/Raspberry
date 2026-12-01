@@ -44,12 +44,16 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div
         className={`w-full ${WIDTH_CLASSES[maxWidth]} max-h-[90vh] overflow-y-auto rounded-2xl border border-surface-border bg-white shadow-elevated`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        aria-describedby={subtitle ? 'modal-description' : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-start justify-between border-b border-surface-border bg-white px-6 py-4">
           <div>
-            <h3 className="text-lg font-bold text-ink-primary">{title}</h3>
-            {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
+            <h3 id="modal-title" className="text-lg font-bold text-ink-primary">{title}</h3>
+            {subtitle && <p id="modal-description" className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
           </div>
           <button
             type="button"

@@ -238,7 +238,7 @@ export const VerificationPage: React.FC = () => {
       </div>
 
       {/* Demo Mock Verification Simulator */}
-      <Card className="border-brand-orange-muted bg-brand-orange-light/40 p-5">
+      <div className="rounded-2xl border border-brand-orange-muted bg-brand-orange-light/40 p-5 shadow-soft">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-brand-orange-hover">
@@ -289,7 +289,7 @@ export const VerificationPage: React.FC = () => {
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
     </div>
   );
 };

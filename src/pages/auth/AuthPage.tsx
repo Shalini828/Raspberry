@@ -368,9 +368,9 @@ export const AuthPage: React.FC = () => {
                     }}
                     className="flex w-full items-center justify-between rounded-xl border border-surface-border bg-surface-canvas px-4 py-3 text-left transition hover:border-brand-orange hover:bg-brand-orange-light/40"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-bold text-ink-primary">{stu.name}</p>
-                      <p className="text-xs text-ink-muted">{stu.email}</p>
+                      <p className="break-all text-xs text-ink-muted sm:break-normal">{stu.email}</p>
                     </div>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
@@ -379,7 +379,7 @@ export const AuthPage: React.FC = () => {
                           : stu.verificationStatus === 'pending'
                             ? 'bg-status-warning-bg text-status-warning'
                             : 'bg-status-danger-bg text-status-danger'
-                      }`}
+                      } shrink-0`}
                     >
                       {stu.verificationStatus}
                     </span>
@@ -388,12 +388,12 @@ export const AuthPage: React.FC = () => {
               </div>
             </Card>
 
-            <Card className="bg-ink-primary p-6 text-white">
+            <div className="rounded-2xl border border-ink-primary bg-ink-primary p-6 text-white shadow-soft">
               <h4 className="text-sm font-bold">FastAPI-Ready Architecture</h4>
               <p className="mt-1.5 text-xs leading-relaxed text-white/75">
                 All auth, pantry validation, inventory deduction, and receipt verification workflows currently run on a local mock service layer persisted in <code className="rounded bg-white/15 px-1">localStorage</code>, ready for FastAPI + JWT integration.
               </p>
-            </Card>
+            </div>
           </div>
         </div>
       </main>

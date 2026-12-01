@@ -33,34 +33,32 @@ export const QrScannerPage: React.FC = () => {
   const [cameraStatus, setCameraStatus] = useState<string | null>(null);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const scanInProgressRef = useRef(false);
   const regionId = 'pantry-qr-reader';
 
-  const stopCamera = async () => {
-    if (scannerRef.current) {
-      try {
-        await scannerRef.current.stop();
-        scannerRef.current.clear();
-      } catch {
-        // Ignore stop errors if scanner wasn't running
-      }
-      scannerRef.current = null;
+  const stopCamera = async (updateUi = true) => {
+    const scanner = scannerRef.current;
+    scannerRef.current = null;
+    if (scanner) {
+      try { await scanner.stop(); } catch { /* Scanner may not have started. */ }
+      try { scanner.clear(); } catch { /* The reader can already be detached. */ }
     }
-    setCameraActive(false);
+    if (updateUi) setCameraActive(false);
   };
 
   useEffect(() => {
     return () => {
-      void stopCamera();
+      void stopCamera(false);
     };
   }, []);
 
-  const handleValidateAndNavigate = (rawValue: string) => {
+  const handleValidateAndNavigate = (rawValue: string): boolean => {
     setScanError(null);
     setScanSuccess(null);
     const res = pantryService.validatePantryQr(rawValue, pantries, student);
     if (!res.success || !res.data) {
       setScanError(res.message || 'Unable to validate pantry QR.');
-      return;
+      return false;
     }
     const pantry = res.data;
     setScanSuccess(`Verified: ${pantry.name} (${pantry.code}). Opening catalogue...`);
@@ -69,9 +67,12 @@ export const QrScannerPage: React.FC = () => {
     setTimeout(() => {
       navigate('/student/pantry');
     }, 550);
+    return true;
   };
 
   const startCamera = async () => {
+    if (scannerRef.current) return;
+    scanInProgressRef.current = false;
     setScanError(null);
     setCameraStatus('Requesting camera permission...');
     try {
@@ -81,7 +82,9 @@ export const QrScannerPage: React.FC = () => {
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 230, height: 230 } },
         (decodedText) => {
-          handleValidateAndNavigate(decodedText);
+          if (scanInProgressRef.current) return;
+          scanInProgressRef.current = true;
+          if (!handleValidateAndNavigate(decodedText)) scanInProgressRef.current = false;
         },
         () => {
           // Ignore per-frame decode misses
@@ -90,6 +93,7 @@ export const QrScannerPage: React.FC = () => {
       setCameraActive(true);
       setCameraStatus(null);
     } catch {
+      await stopCamera(false);
       setCameraActive(false);
       setCameraStatus(
         'Camera unavailable or permission denied. Use manual pantry code entry or the demo QR buttons below.'
@@ -134,7 +138,7 @@ export const QrScannerPage: React.FC = () => {
               <h2 className="text-base font-bold text-ink-primary">Live Camera Scanner</h2>
             </div>
             {cameraActive ? (
-              <Button size="sm" variant="outline" onClick={stopCamera} leftIcon={<CameraOff className="h-4 w-4" />}>
+              <Button size="sm" variant="outline" onClick={() => void stopCamera()} leftIcon={<CameraOff className="h-4 w-4" />}>
                 Stop Camera
               </Button>
             ) : (
