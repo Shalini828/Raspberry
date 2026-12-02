@@ -1,4 +1,6 @@
-
+from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
+from app.routers import auth
 from fastapi import FastAPI
 
 # Initialize FastAPI application
@@ -8,6 +10,16 @@ app = FastAPI(
     version="1.0.0"
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,   # lets the React app on :5173 call the API
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+API_PREFIX = "/api/v1"   # matches VITE_API_BASE_URL in the frontend's .env.example
+app.include_router(auth.router, prefix=API_PREFIX)
 
 # Root endpoint
 @app.get("/")
