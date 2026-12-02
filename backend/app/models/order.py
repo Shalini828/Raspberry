@@ -8,12 +8,20 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-
+from sqlalchemy import CheckConstraint
 from app.database.base import Base
 
 
 class Order(Base):
     __tablename__ = "orders"
+    
+    __table_args__ = (
+        CheckConstraint(
+            "subtotal >= 0 AND discount_amount >= 0 "
+            "AND tax_amount >= 0 AND total_amount >= 0",
+            name="ck_order_amounts_nonnegative"
+        ),
+    )
 
     order_id = Column(
         Integer,
@@ -79,6 +87,11 @@ class Order(Base):
     )
 
     collected_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+    
+    reservation_expires_at = Column(
         DateTime(timezone=True),
         nullable=True
     )

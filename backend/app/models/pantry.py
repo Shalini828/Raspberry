@@ -32,12 +32,12 @@ class Pantry(Base):
 
     location = Column(String(300), nullable=True)
 
-    qr_code = Column(
-        String(255),
-        nullable=False,
-        unique=True
+    qr_token = Column(
+    String(255),
+    nullable=False,
+    unique=True,
+    index=True
     )
-
     opening_time = Column(Time, nullable=True)
 
     closing_time = Column(Time, nullable=True)

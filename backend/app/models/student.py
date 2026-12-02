@@ -1,10 +1,12 @@
+
 from sqlalchemy import (
     Column,
     Integer,
     String,
     DateTime,
     ForeignKey,
-    UniqueConstraint
+    UniqueConstraint,
+    CheckConstraint
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -21,9 +23,22 @@ class Student(Base):
             "enrollment_number",
             name="uq_student_university_enrollment"
         ),
+        CheckConstraint(
+            "verification_status IN "
+            "('pending', 'verified', 'rejected', 'under_review', 'expired')",
+            name="ck_student_verification_status"
+        ),
+        CheckConstraint(
+            "verification_attempts >= 0",
+            name="ck_student_verification_attempts"
+        ),
     )
 
-    student_id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
 
     user_id = Column(
         Integer,
@@ -44,7 +59,10 @@ class Student(Base):
         nullable=True
     )
 
-    enrollment_number = Column(String(100), nullable=False)
+    enrollment_number = Column(
+        String(100),
+        nullable=False
+    )
 
     verification_status = Column(
         String(30),
@@ -52,16 +70,25 @@ class Student(Base):
         default="pending"
     )
 
-    verification_method = Column(String(50), nullable=True)
+    verification_method = Column(
+        String(50),
+        nullable=True
+    )
 
     verification_valid_until = Column(
         DateTime(timezone=True),
         nullable=True
     )
 
-    verified_at = Column(DateTime(timezone=True), nullable=True)
+    verified_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
 
-    review_notes = Column(String(500), nullable=True)
+    review_notes = Column(
+        String(500),
+        nullable=True
+    )
 
     verification_attempts = Column(
         Integer,

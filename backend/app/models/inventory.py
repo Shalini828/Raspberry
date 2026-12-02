@@ -1,3 +1,4 @@
+
 from sqlalchemy import (
     Column,
     Integer,
@@ -28,9 +29,21 @@ class Inventory(Base):
             "reserved_quantity >= 0",
             name="ck_inventory_reserved_nonnegative"
         ),
+        CheckConstraint(
+            "reorder_level >= 0",
+            name="ck_inventory_reorder_nonnegative"
+        ),
+        CheckConstraint(
+            "selling_price >= 0",
+            name="ck_inventory_price_nonnegative"
+        ),
     )
 
-    inventory_id = Column(Integer, primary_key=True, index=True)
+    inventory_id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
 
     pantry_id = Column(
         Integer,
@@ -44,7 +57,10 @@ class Inventory(Base):
         nullable=False
     )
 
-    selling_price = Column(Numeric(10, 2), nullable=False)
+    selling_price = Column(
+        Numeric(10, 2),
+        nullable=False
+    )
 
     available_quantity = Column(
         Integer,

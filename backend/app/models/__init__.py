@@ -11,3 +11,11 @@ from app.models.payment import Payment
 from app.models.receipt import Receipt
 from app.models.inventory_transaction import InventoryTransaction
 from app.models.inventory_batch import InventoryBatch
+from app.models.offer import Offer
+from app.models.product_bundle import ProductBundle
+from app.models.product_bundle_item import ProductBundleItem
+from app.models.audit_log import AuditLog
+from app.models.supplier import Supplier
+from app.models.replenishment_order import ReplenishmentOrder
+from app.models.replenishment_order_item import ReplenishmentOrderItem
+from app.models.notification import Notification

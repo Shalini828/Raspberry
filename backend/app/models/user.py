@@ -1,5 +1,12 @@
 
-from sqlalchemy import Column, Integer, String, Boolean, DateTime
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Boolean,
+    DateTime,
+    CheckConstraint
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -9,9 +16,23 @@ from app.database.base import Base
 class User(Base):
     __tablename__ = "users"
 
-    user_id = Column(Integer, primary_key=True, index=True)
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('student', 'admin', 'pantry_manager', 'attendant')",
+            name="ck_user_role"
+        ),
+    )
 
-    name = Column(String(150), nullable=False)
+    user_id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    name = Column(
+        String(150),
+        nullable=False
+    )
 
     email = Column(
         String(255),
@@ -20,7 +41,10 @@ class User(Base):
         index=True
     )
 
-    password_hash = Column(String(255), nullable=False)
+    password_hash = Column(
+        String(255),
+        nullable=False
+    )
 
     role = Column(
         String(30),
@@ -28,7 +52,11 @@ class User(Base):
         default="student"
     )
 
-    is_active = Column(Boolean, default=True, nullable=False)
+    is_active = Column(
+        Boolean,
+        default=True,
+        nullable=False
+    )
 
     created_at = Column(
         DateTime(timezone=True),
@@ -41,7 +69,6 @@ class User(Base):
         onupdate=func.now()
     )
 
-    # Relationship with student
     student = relationship(
         "Student",
         back_populates="user",

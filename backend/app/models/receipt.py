@@ -3,7 +3,8 @@ from sqlalchemy import (
     Integer,
     String,
     DateTime,
-    ForeignKey
+    ForeignKey,
+    CheckConstraint
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -13,6 +14,23 @@ from app.database.base import Base
 
 class Receipt(Base):
     __tablename__ = "receipts"
+    
+    __table_args__ = (
+        CheckConstraint(
+            "redemption_status IN ('unused', 'redeemed', 'void')",
+            name="ck_receipt_redemption_status"
+        ),
+        CheckConstraint(
+            "(redemption_status = 'unused' "
+            "AND redeemed_at IS NULL "
+            "AND redeemed_by IS NULL) OR "
+            "(redemption_status = 'redeemed' "
+            "AND redeemed_at IS NOT NULL "
+            "AND redeemed_by IS NOT NULL) OR "
+            "(redemption_status = 'void')",
+            name="ck_receipt_redemption_consistency"
+        ),
+    )
 
     receipt_id = Column(Integer, primary_key=True, index=True)
 
