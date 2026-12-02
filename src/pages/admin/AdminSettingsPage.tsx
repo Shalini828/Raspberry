@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { RefreshCw, Server, ShieldAlert } from 'lucide-react';
-import { API_CONFIG } from '@/services/apiClient';
+import { API_CONFIG } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
