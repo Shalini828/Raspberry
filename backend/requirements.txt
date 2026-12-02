@@ -8,3 +8,9 @@ pydantic-settings
 python-multipart
 pytest
 httpx
+email-validator
+pyjwt
+bcrypt
+rapidfuzz
+pillow
+pytesseract
