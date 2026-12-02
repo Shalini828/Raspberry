@@ -1,7 +1,3 @@
-export type UserRole = 'student' | 'attendant' | 'admin';
-
-export type VerificationStatus = 'pending' | 'verified' | 'rejected';
-
 export type ProductCategory =
   | 'Instant noodles'
   | 'Snacks and biscuits'
@@ -124,6 +120,10 @@ export type PaymentMethod = 'upi' | 'swiggy_pay' | 'card' | 'netbanking';
 export type PaymentStatus = 'paid' | 'failed' | 'pending';
 
 export type CollectionStatus = 'ready_for_collection' | 'collected' | 'cancelled';
+
+export type UserRole = 'student' | 'attendant' | 'admin' | 'pantry_manager';
+
+export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'under_review' | 'expired';
 
 export interface OrderItem {
   productId: string;
