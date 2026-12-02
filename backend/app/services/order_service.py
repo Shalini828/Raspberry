@@ -3,8 +3,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.order import Order
@@ -39,10 +38,38 @@ def create_order(
     if not items:
         raise ValueError("Order must contain at least one item")
 
+    # Validate product IDs and quantities.
+    product_ids = [item.product_id for item in items]
+
+    if len(product_ids) != len(set(product_ids)):
+        raise ValueError("Duplicate products are not allowed")
+
+    for item in items:
+        if item.quantity <= 0:
+            raise ValueError("Item quantity must be greater than zero")
+
+    # Create a consistent representation of the requested items.
+    requested_items = sorted(
+        (item.product_id, item.quantity)
+        for item in items
+    )
+
     # Generate a key if the client did not supply one.
     idempotency_key = idempotency_key or str(uuid4())
 
+    
     try:
+    # Acquire a PostgreSQL transaction-level lock for this idempotency key.
+        db.execute(
+            text("""
+                SELECT pg_advisory_xact_lock(
+                    hashtextextended(:idempotency_key, 0)
+                )
+            """),
+            {"idempotency_key": idempotency_key},
+        )
+
+        # Check whether this request has already been processed.
         # Check whether this request has already been processed.
         existing_order = db.execute(
             select(Order)
@@ -52,9 +79,37 @@ def create_order(
 
         if existing_order:
             if existing_order.student_id != student_id:
-                raise ValueError("Idempotency key already belongs to another user")
+                raise ValueError(
+                    "Idempotency key already belongs to another user"
+                )
+
+            # Check whether the repeated request has the same details.
+            existing_items = sorted(
+                (item.product_id, item.quantity)
+                for item in existing_order.items
+            )
+
+            if (
+                existing_order.pantry_id != pantry_id
+                or existing_items != requested_items
+            ):
+                raise ValueError(
+                    "Idempotency key was already used with different order details"
+                )
+
+            # Release the transaction-level advisory lock.
+            # Release the transaction-level advisory lock.
+            db.commit()
+
+            # Reload the order after commit so its attributes are available.
+            existing_order = db.execute(
+                select(Order)
+                .where(Order.order_id == existing_order.order_id)
+                .options(selectinload(Order.items))
+            ).scalar_one()
 
             return existing_order
+
 
         # Check pantry availability.
         pantry = db.execute(
@@ -69,12 +124,7 @@ def create_order(
         if not pantry.is_active:
             raise ValueError("This pantry is currently unavailable")
 
-        # Ensure the same product is not repeated.
-        product_ids = [item.product_id for item in items]
-
-        if len(product_ids) != len(set(product_ids)):
-            raise ValueError("Duplicate products are not allowed")
-
+        
         # Lock inventory rows in a consistent order to reduce deadlocks.
         inventory_rows = db.execute(
             select(Inventory)
