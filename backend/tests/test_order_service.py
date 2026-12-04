@@ -1,4 +1,4 @@
-
+from datetime import datetime, timedelta, timezone
 import pytest
 
 from sqlalchemy.orm import Session
@@ -23,7 +23,7 @@ from app.database.connection import engine
 from app.database.connection import SessionLocal
 from app.models.order import Order
 from app.models.order_item import OrderItem
-
+from app.services.reservation_service import expire_reservations
 
 @pytest.fixture
 def db():
@@ -472,3 +472,157 @@ def test_concurrent_duplicate_order_requests():
             raise
         finally:
             cleanup_db.close()
+
+
+def test_expired_reservation_restores_stock(db, order_test_data):
+    data = order_test_data
+
+    # Create an order that reserves 2 units.
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    # Confirm stock has been reserved.
+    db.refresh(data["inventory"])
+    assert data["inventory"].available_quantity == 8
+    assert data["inventory"].reserved_quantity == 2
+
+    # Simulate the reservation expiring.
+    order.reservation_expires_at = (
+        datetime.now(timezone.utc) - timedelta(minutes=1)
+    )
+    db.commit()
+
+    # Run the expiry service.
+    expired_count = expire_reservations(db)
+
+    assert expired_count >= 1
+
+    # Check that stock has been restored.
+    db.refresh(data["inventory"])
+    assert data["inventory"].available_quantity == 10
+    assert data["inventory"].reserved_quantity == 0
+
+    # Check that the order is expired.
+    db.refresh(order)
+    assert order.status == "expired"
+
+    # Check that the release transaction was recorded.
+    transaction = db.execute(
+        select(InventoryTransaction).where(
+            InventoryTransaction.reference == str(order.order_id),
+            InventoryTransaction.transaction_type == "reservation_release",
+        )
+    ).scalar_one()
+
+    assert transaction.quantity_change == 2
+
+
+def test_unexpired_reservation_is_not_released(db, order_test_data):
+    data = order_test_data
+
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    # Keep the reservation expiry in the future.
+    order.reservation_expires_at = (
+        datetime.now(timezone.utc) + timedelta(minutes=5)
+    )
+    db.commit()
+
+    expired_count = expire_reservations(db)
+
+    
+
+    db.refresh(data["inventory"])
+    db.refresh(order)
+
+    assert data["inventory"].available_quantity == 8
+    assert data["inventory"].reserved_quantity == 2
+    assert order.status == "pending"
+
+
+def test_expired_reservation_is_not_released_twice(db, order_test_data):
+    data = order_test_data
+
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    order.reservation_expires_at = (
+        datetime.now(timezone.utc) - timedelta(minutes=1)
+    )
+    db.commit()
+
+    # First execution releases the reservation.
+    expire_reservations(db)
+
+    db.refresh(data["inventory"])
+    db.refresh(order)
+
+    assert order.status == "expired"
+    assert data["inventory"].available_quantity == 10
+    assert data["inventory"].reserved_quantity == 0
+
+    # Count release transactions for this order.
+    transactions_before = db.execute(
+        select(InventoryTransaction).where(
+            InventoryTransaction.reference == str(order.order_id),
+            InventoryTransaction.transaction_type == "reservation_release",
+        )
+    ).scalars().all()
+
+    assert len(transactions_before) == 1
+
+    # Second execution must not release the same reservation again.
+    expire_reservations(db)
+
+    db.refresh(data["inventory"])
+
+    transactions_after = db.execute(
+        select(InventoryTransaction).where(
+            InventoryTransaction.reference == str(order.order_id),
+            InventoryTransaction.transaction_type == "reservation_release",
+        )
+    ).scalars().all()
+
+    assert data["inventory"].available_quantity == 10
+    assert data["inventory"].reserved_quantity == 0
+    assert len(transactions_after) == 1
