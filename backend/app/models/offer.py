@@ -36,6 +36,18 @@ class Offer(Base):
             "end_at > start_at",
             name="ck_offer_valid_date_range"
         ),
+        CheckConstraint(
+            "code IS NULL OR code = upper(code)",
+            name="ck_offer_code_uppercase"
+        ),
+        CheckConstraint(
+            "min_order_amount >= 0",
+            name="ck_offer_min_order_nonnegative"
+        ),
+        CheckConstraint(
+            "max_discount_amount IS NULL OR max_discount_amount > 0",
+            name="ck_offer_max_discount_positive"
+        ),
     )
 
     offer_id = Column(
@@ -54,6 +66,14 @@ class Offer(Base):
         nullable=True
     )
 
+    # Promo code students type in the cart (e.g. HOSTEL15). NULL = automatic offer.
+    code = Column(
+        String(40),
+        nullable=True,
+        unique=True,
+        index=True
+    )
+
     discount_type = Column(
         String(30),
         nullable=False
@@ -62,6 +82,19 @@ class Offer(Base):
     discount_value = Column(
         Numeric(10, 2),
         nullable=False
+    )
+
+    min_order_amount = Column(
+        Numeric(10, 2),
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
+
+    # Cap for percentage offers, e.g. "20% off up to ₹40"
+    max_discount_amount = Column(
+        Numeric(10, 2),
+        nullable=True
     )
 
     product_id = Column(
