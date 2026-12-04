@@ -145,3 +145,4 @@ class Offer(Base):
     product = relationship("Product")
     pantry = relationship("Pantry")
     university = relationship("University")
+    
