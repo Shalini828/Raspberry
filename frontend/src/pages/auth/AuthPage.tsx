@@ -1,0 +1,402 @@
+import React, { useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  AlertCircle,
+  GraduationCap,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Store,
+  User,
+} from 'lucide-react';
+import { BrandLogo } from '@/components/common/BrandLogo';
+import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { Input } from '@/components/common/Input';
+import { Select } from '@/components/common/Select';
+import { UNIVERSITIES } from '@/data/mockData';
+import { useAppStore } from '@/store/useAppStore';
+import { UserRole } from '@/types';
+
+const loginSchema = z.object({
+  email: z.string().email('Enter a valid college email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+const registerSchema = z.object({
+  name: z.string().min(2, 'Full name is required'),
+  email: z.string().email('Enter a valid email address'),
+  password: z.string().min(6, 'Minimum 6 characters required'),
+  universityId: z.string().min(1, 'Select your university'),
+  hostelId: z.string().min(1, 'Select your hostel'),
+  studentRollNo: z.string().min(3, 'Enter your college roll / ID number'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export const AuthPage: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = location.state as { targetRole?: UserRole } | null;
+
+  const [portalTab, setPortalTab] = useState<UserRole>(state?.targetRole || 'student');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const loginStudent = useAppStore((s) => s.loginStudent);
+  const registerStudent = useAppStore((s) => s.registerStudent);
+  const selectStudentDemoAccount = useAppStore((s) => s.selectStudentDemoAccount);
+  const loginAttendant = useAppStore((s) => s.loginAttendant);
+  const loginAdmin = useAppStore((s) => s.loginAdmin);
+  const pantries = useAppStore((s) => s.pantries);
+  const students = useAppStore((s) => s.students);
+
+  const [attendantEmail, setAttendantEmail] = useState('ramesh.pantry@campuspantry.demo');
+  const [attendantPantryId, setAttendantPantryId] = useState(pantries[0]?.id || '');
+  const [adminEmail, setAdminEmail] = useState('kavya.ops@campuspantry.demo');
+
+  const loginForm = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: 'arjun.sharma@gbu.ac.in',
+      password: 'password123',
+    },
+  });
+
+  const registerForm = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      universityId: UNIVERSITIES[0].id,
+      hostelId: UNIVERSITIES[0].hostels[0].id,
+      studentRollNo: '',
+    },
+  });
+
+  const selectedUniId = registerForm.watch('universityId');
+  const hostelOptions = useMemo(() => {
+    const uni = UNIVERSITIES.find((u) => u.id === selectedUniId) || UNIVERSITIES[0];
+    return uni.hostels.map((h) => ({ value: h.id, label: `${h.name} (${h.blockCode})` }));
+  }, [selectedUniId]);
+
+  const onLoginSubmit = (values: LoginFormValues) => {
+    setAuthError(null);
+    const res = loginStudent(values.email, values.password);
+    if (!res.success) {
+      setAuthError(res.message);
+      return;
+    }
+    const loggedStudent = useAppStore
+      .getState()
+      .students.find((s) => s.email.toLowerCase() === values.email.toLowerCase());
+    if (loggedStudent?.verificationStatus === 'verified') {
+      navigate('/student/home');
+    } else {
+      navigate('/student/verification');
+    }
+  };
+
+  const onRegisterSubmit = (values: RegisterFormValues) => {
+    setAuthError(null);
+    const res = registerStudent(values);
+    if (!res.success) {
+      setAuthError(res.message);
+      return;
+    }
+    navigate('/student/verification');
+  };
+
+  return (
+    <div className="min-h-screen bg-surface-canvas flex flex-col">
+      <DisclaimerBanner />
+
+      <header className="border-b border-surface-border bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <BrandLogo to="/" />
+          <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
+            Back to Home
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-5xl flex-1 items-center px-4 py-10 sm:px-6">
+        <div className="grid w-full gap-8 lg:grid-cols-12">
+          {/* Left Form Panel */}
+          <Card className="p-6 sm:p-8 lg:col-span-7">
+            {/* Role Portal Tabs */}
+            <div className="mb-6 grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-subtle p-1.5">
+              {(
+                [
+                  { id: 'student', label: 'Student', icon: GraduationCap },
+                  { id: 'attendant', label: 'Attendant', icon: Store },
+                  { id: 'admin', label: 'Admin', icon: ShieldCheck },
+                ] as const
+              ).map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setPortalTab(id);
+                    setAuthError(null);
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition sm:text-sm ${
+                    portalTab === id
+                      ? 'bg-white text-brand-orange-hover shadow-xs'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            {portalTab === 'student' && (
+              <>
+                <div className="mb-6 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-ink-primary">
+                      {authMode === 'login' ? 'Student Sign In' : 'Create Student Account'}
+                    </h2>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {authMode === 'login'
+                        ? 'Access your university hostel pantries & QR receipts'
+                        : 'Register with your university and hostel details'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode(authMode === 'login' ? 'register' : 'login');
+                      setAuthError(null);
+                    }}
+                    className="text-xs font-bold text-brand-orange-hover hover:underline"
+                  >
+                    {authMode === 'login' ? 'New student? Register' : 'Already registered? Sign In'}
+                  </button>
+                </div>
+
+                {authError && (
+                  <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-status-danger-bg p-3 text-xs font-medium text-status-danger">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{authError}</span>
+                  </div>
+                )}
+
+                {authMode === 'login' ? (
+                  <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                    <Input
+                      label="Institutional Email"
+                      type="email"
+                      placeholder="name@gbu.ac.in"
+                      leftIcon={<Mail className="h-4 w-4" />}
+                      error={loginForm.formState.errors.email?.message}
+                      {...loginForm.register('email')}
+                    />
+                    <Input
+                      label="Password"
+                      type="password"
+                      placeholder="••••••••"
+                      leftIcon={<Lock className="h-4 w-4" />}
+                      error={loginForm.formState.errors.password?.message}
+                      {...loginForm.register('password')}
+                    />
+                    <Button type="submit" size="lg" className="w-full">
+                      Sign In to Campus Pantry
+                    </Button>
+                  </form>
+                ) : (
+                  <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Input
+                        label="Full Name"
+                        placeholder="e.g., Kabir Malhotra"
+                        leftIcon={<User className="h-4 w-4" />}
+                        error={registerForm.formState.errors.name?.message}
+                        {...registerForm.register('name')}
+                      />
+                      <Input
+                        label="Roll / Student ID"
+                        placeholder="e.g., 23/ICS/102"
+                        error={registerForm.formState.errors.studentRollNo?.message}
+                        {...registerForm.register('studentRollNo')}
+                      />
+                    </div>
+                    <Input
+                      label="College Email"
+                      type="email"
+                      placeholder="you@gbu.ac.in"
+                      leftIcon={<Mail className="h-4 w-4" />}
+                      hint="Use @gbu.ac.in for instant domain match during verification."
+                      error={registerForm.formState.errors.email?.message}
+                      {...registerForm.register('email')}
+                    />
+                    <Input
+                      label="Password"
+                      type="password"
+                      placeholder="Minimum 6 characters"
+                      leftIcon={<Lock className="h-4 w-4" />}
+                      error={registerForm.formState.errors.password?.message}
+                      {...registerForm.register('password')}
+                    />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Select
+                        label="University"
+                        options={UNIVERSITIES.map((u) => ({ value: u.id, label: u.name }))}
+                        error={registerForm.formState.errors.universityId?.message}
+                        {...registerForm.register('universityId', {
+                          onChange: (e) => {
+                            const uni = UNIVERSITIES.find((u) => u.id === e.target.value);
+                            if (uni?.hostels[0]) {
+                              registerForm.setValue('hostelId', uni.hostels[0].id);
+                            }
+                          },
+                        })}
+                      />
+                      <Select
+                        label="Hostel"
+                        options={hostelOptions}
+                        error={registerForm.formState.errors.hostelId?.message}
+                        {...registerForm.register('hostelId')}
+                      />
+                    </div>
+                    <Button type="submit" size="lg" className="w-full">
+                      Register & Proceed to Verification
+                    </Button>
+                  </form>
+                )}
+              </>
+            )}
+
+            {portalTab === 'attendant' && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl font-extrabold text-ink-primary">Pantry Attendant Login</h2>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Select your assigned campus pantry counter to verify student QR receipts and confirm handovers.
+                  </p>
+                </div>
+                <Input
+                  label="Attendant Email"
+                  value={attendantEmail}
+                  onChange={(e) => setAttendantEmail(e.target.value)}
+                  leftIcon={<Mail className="h-4 w-4" />}
+                />
+                <Select
+                  label="Assigned Pantry Counter"
+                  value={attendantPantryId}
+                  onChange={(e) => setAttendantPantryId(e.target.value)}
+                  options={pantries
+                    .filter((p) => p.status !== 'maintenance')
+                    .map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
+                />
+                <Button
+                  size="lg"
+                  className="w-full"
+                  onClick={() => {
+                    loginAttendant(attendantEmail, attendantPantryId);
+                    navigate('/attendant/overview');
+                  }}
+                >
+                  Enter Attendant Console
+                </Button>
+              </div>
+            )}
+
+            {portalTab === 'admin' && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl font-extrabold text-ink-primary">
+                    Admin & Pantry Manager Login
+                  </h2>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Access analytics, live multi-pantry inventory, expiry alerts, and student offers.
+                  </p>
+                </div>
+                <Input
+                  label="Operations Admin Email"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  leftIcon={<Mail className="h-4 w-4" />}
+                />
+                <Button
+                  size="lg"
+                  className="w-full"
+                  onClick={() => {
+                    loginAdmin(adminEmail);
+                    navigate('/admin/overview');
+                  }}
+                >
+                  Open Admin SaaS Dashboard
+                </Button>
+              </div>
+            )}
+          </Card>
+
+          {/* Right Quick Demo Accounts Panel */}
+          <div className="space-y-4 lg:col-span-5">
+            <Card className="p-6">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand-orange-hover">
+                1-Click Judge & Stakeholder Demo
+              </p>
+              <h3 className="mt-1 text-lg font-bold text-ink-primary">
+                Test Any Student State Instantly
+              </h3>
+              <p className="mt-1 text-xs text-ink-secondary">
+                Switch between pre-seeded Gautam Buddha University student accounts to test verification gating and shopping.
+              </p>
+
+              <div className="mt-4 space-y-2.5">
+                {students.slice(0, 3).map((stu) => (
+                  <button
+                    key={stu.id}
+                    type="button"
+                    onClick={() => {
+                      selectStudentDemoAccount(stu.id);
+                      if (stu.verificationStatus === 'verified') {
+                        navigate('/student/home');
+                      } else {
+                        navigate('/student/verification');
+                      }
+                    }}
+                    className="flex w-full items-center justify-between rounded-xl border border-surface-border bg-surface-canvas px-4 py-3 text-left transition hover:border-brand-orange hover:bg-brand-orange-light/40"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-ink-primary">{stu.name}</p>
+                      <p className="break-all text-xs text-ink-muted sm:break-normal">{stu.email}</p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                        stu.verificationStatus === 'verified'
+                          ? 'bg-status-success-bg text-status-success'
+                          : stu.verificationStatus === 'pending'
+                            ? 'bg-status-warning-bg text-status-warning'
+                            : 'bg-status-danger-bg text-status-danger'
+                      } shrink-0`}
+                    >
+                      {stu.verificationStatus}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+
+            <div className="rounded-2xl border border-ink-primary bg-ink-primary p-6 text-white shadow-soft">
+              <h4 className="text-sm font-bold">FastAPI-Ready Architecture</h4>
+              <p className="mt-1.5 text-xs leading-relaxed text-white/75">
+                All auth, pantry validation, inventory deduction, and receipt verification workflows currently run on a local mock service layer persisted in <code className="rounded bg-white/15 px-1">localStorage</code>, ready for FastAPI + JWT integration.
+              </p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};

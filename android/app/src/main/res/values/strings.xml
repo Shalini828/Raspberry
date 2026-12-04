@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Swiggy Campus Pantry</string>
+    <string name="title_activity_main">Swiggy Campus Pantry</string>
+    <string name="package_name">com.swiggy.campuspantry</string>
+    <string name="custom_url_scheme">com.swiggy.campuspantry</string>
+</resources>
