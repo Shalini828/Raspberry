@@ -1,0 +1,228 @@
+import React, { useMemo, useState } from 'react';
+import { Eye, Search } from 'lucide-react';
+import { Order } from '@/types';
+import { useAppStore } from '@/store/useAppStore';
+import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { Modal } from '@/components/common/Modal';
+import { formatDateTime, formatINR } from '@/utils/format';
+
+export const AdminOrdersPage: React.FC = () => {
+  const orders = useAppStore((s) => s.orders);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'ready_for_collection' | 'collected'>(
+    'all'
+  );
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      const matchesStatus =
+        statusFilter === 'all' || o.collectionStatus === statusFilter;
+      const matchesSearch =
+        !q ||
+        o.id.toLowerCase().includes(q) ||
+        o.receiptCode.toLowerCase().includes(q) ||
+        o.studentName.toLowerCase().includes(q) ||
+        o.pantryName.toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [orders, search, statusFilter]);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-extrabold text-ink-primary">Order Management</h2>
+        <p className="text-sm text-ink-secondary">
+          Search by Order ID or receipt code, filter collection states, and inspect itemized receipts
+        </p>
+      </div>
+
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search Order ID (e.g. ORD-2612-8421), student, or pantry..."
+              className="w-full rounded-xl border border-surface-border py-2 pl-9 pr-3 text-sm focus:border-brand-orange-strong focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'All Orders' },
+                { id: 'ready_for_collection', label: 'Ready for Collection' },
+                { id: 'collected', label: 'Collected' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setStatusFilter(opt.id)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  statusFilter === opt.id
+                    ? 'bg-brand-orange-strong text-white'
+                    : 'bg-surface-subtle text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      <div className="space-y-3 xl:hidden">
+        {filteredOrders.map((order) => (
+          <Card key={`mobile-${order.id}`} className="space-y-3 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="break-all font-mono text-xs font-bold text-ink-primary">{order.id}</p>
+                <p className="text-xs text-ink-muted">Receipt {order.receiptCode}</p>
+              </div>
+              <p className="shrink-0 font-extrabold text-ink-primary">{formatINR(order.totalAmount)}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <div className="min-w-0"><p className="text-ink-muted">Student</p><p className="break-words font-semibold text-ink-primary">{order.studentName}</p></div>
+              <div className="min-w-0"><p className="text-ink-muted">Pantry</p><p className="break-words font-semibold text-ink-primary">{order.pantryName}</p></div>
+              <div><p className="text-ink-muted">Payment</p><Badge variant="success">{order.paymentStatus.toUpperCase()}</Badge></div>
+              <div><p className="text-ink-muted">Collection</p><Badge variant={order.collectionStatus === 'collected' ? 'success' : 'orange'}>{order.collectionStatus === 'collected' ? 'Collected' : 'Ready'}</Badge></div>
+            </div>
+            <div className="flex items-center justify-between border-t border-surface-border pt-2">
+              <p className="text-xs text-ink-muted">{formatDateTime(order.createdAt)}</p>
+              <Button size="sm" variant="outline" onClick={() => setSelectedOrder(order)} leftIcon={<Eye className="h-3.5 w-3.5" />}>Inspect</Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <Card padding="none" className="hidden overflow-hidden xl:block">
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Order ID</th>
+                <th scope="col">Student</th>
+                <th scope="col">Pantry</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Collection</th>
+                <th scope="col">Created</th>
+                <th scope="col" className="text-right">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredOrders.map((order) => (
+                <tr key={order.id} className="hover:bg-surface-canvas/70">
+                  <td className="px-4 py-3">
+                    <p className="font-mono text-xs font-bold text-ink-primary">{order.id}</p>
+                    <p className="text-[11px] text-ink-muted">{order.receiptCode}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-ink-primary">{order.studentName}</p>
+                    <p className="text-xs text-ink-muted">{order.studentEmail}</p>
+                  </td>
+                  <td className="px-4 py-3 text-xs font-medium text-ink-secondary">
+                    {order.pantryName}
+                  </td>
+                  <td className="px-4 py-3 font-extrabold text-ink-primary">
+                    {formatINR(order.totalAmount)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge variant="success">{order.paymentStatus.toUpperCase()}</Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge
+                      variant={
+                        order.collectionStatus === 'collected' ? 'success' : 'orange'
+                      }
+                    >
+                      {order.collectionStatus === 'collected' ? 'Collected' : 'Ready'}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-ink-muted">
+                    {formatDateTime(order.createdAt)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSelectedOrder(order)}
+                      leftIcon={<Eye className="h-3.5 w-3.5" />}
+                    >
+                      Inspect
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Modal
+        isOpen={Boolean(selectedOrder)}
+        onClose={() => setSelectedOrder(null)}
+        title={selectedOrder ? `Order ${selectedOrder.id}` : ''}
+        subtitle={
+          selectedOrder
+            ? `${selectedOrder.pantryName} • TXN ${selectedOrder.transactionId}`
+            : ''
+        }
+      >
+        {selectedOrder && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="neutral">Receipt: {selectedOrder.receiptCode}</Badge>
+              <Badge variant="success">Payment: {selectedOrder.paymentStatus}</Badge>
+              <Badge
+                variant={
+                  selectedOrder.collectionStatus === 'collected' ? 'success' : 'orange'
+                }
+              >
+                {selectedOrder.collectionStatus === 'collected'
+                  ? 'Collected'
+                  : 'Ready for Collection'}
+              </Badge>
+            </div>
+
+            <div className="divide-y divide-surface-border rounded-xl border border-surface-border">
+              {selectedOrder.items.map((item) => (
+                <div
+                  key={item.productId}
+                  className="flex items-center justify-between px-4 py-2.5 text-xs"
+                >
+                  <span className="font-semibold text-ink-primary">
+                    {item.quantity} × {item.name} ({item.unit})
+                  </span>
+                  <span className="font-bold">{formatINR(item.lineTotal)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-1 text-xs">
+              <div className="flex justify-between text-ink-secondary">
+                <span>Delivery Fee</span>
+                <span className="font-semibold text-status-success">₹0</span>
+              </div>
+              <div className="flex justify-between text-ink-secondary">
+                <span>Taxes (GST)</span>
+                <span>{formatINR(selectedOrder.taxAmount)}</span>
+              </div>
+              <div className="flex justify-between border-t border-surface-border pt-2 text-sm font-extrabold text-ink-primary">
+                <span>Total Paid</span>
+                <span>{formatINR(selectedOrder.totalAmount)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};

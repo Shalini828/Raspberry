@@ -1,0 +1,189 @@
+import React, { useState } from 'react';
+import { Edit2, Plus, Power, Search, Trash2 } from 'lucide-react';
+import { Product } from '@/types';
+import { useAppStore } from '@/store/useAppStore';
+import { Badge } from '@/components/common/Badge';
+import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { ProductFormModal } from '@/components/admin/ProductFormModal';
+import { formatINR } from '@/utils/format';
+
+export const AdminProductsPage: React.FC = () => {
+  const products = useAppStore((s) => s.products);
+  const addProduct = useAppStore((s) => s.addProduct);
+  const updateProduct = useAppStore((s) => s.updateProduct);
+  const deleteProduct = useAppStore((s) => s.deleteProduct);
+
+  const [search, setSearch] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
+
+  const filtered = products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(search.toLowerCase()) ||
+      p.category.toLowerCase().includes(search.toLowerCase()) ||
+      p.sku.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-extrabold text-ink-primary">Product Catalogue</h2>
+          <p className="text-sm text-ink-secondary">
+            Add, edit, price, activate/deactivate, or upload images for Campus Pantry SKUs
+          </p>
+        </div>
+        <Button
+          leftIcon={<Plus className="h-4 w-4" />}
+          onClick={() => {
+            setEditing(null);
+            setModalOpen(true);
+          }}
+        >
+          Add Product
+        </Button>
+      </div>
+
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+        <input
+          type="text"
+          placeholder="Search products by name, category, or SKU..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full rounded-xl border border-surface-border bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-orange-strong focus:outline-none"
+        />
+      </div>
+
+      <div className="space-y-3 xl:hidden">
+        {filtered.map((product) => (
+          <Card key={`mobile-${product.id}`} className="flex items-start gap-3 p-4">
+            <img src={product.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-surface-subtle object-contain p-1" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="break-words font-bold text-ink-primary">{product.name}</p>
+                  <p className="text-xs text-ink-muted">{product.brand} · {product.unit}</p>
+                </div>
+                <Badge variant={product.isActive ? 'success' : 'neutral'}>{product.isActive ? 'Active' : 'Inactive'}</Badge>
+              </div>
+              <p className="mt-1 break-all font-mono text-xs text-ink-secondary">{product.sku} · {product.category}</p>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <div><span className="font-extrabold text-ink-primary">{formatINR(product.sellingPrice)}</span><span className="ml-2 text-xs text-ink-muted">MRP {formatINR(product.mrp)}</span></div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button size="sm" variant="outline" aria-label={`Edit ${product.name}`} onClick={() => { setEditing(product); setModalOpen(true); }}><Edit2 className="h-4 w-4" /></Button>
+                  <Button size="sm" variant="ghost" aria-label={product.isActive ? `Hide ${product.name}` : `Show ${product.name}`} onClick={() => updateProduct(product.id, { isActive: !product.isActive })}><Power className="h-4 w-4" /></Button>
+                  <button type="button" aria-label={`Delete ${product.name}`} onClick={() => deleteProduct(product.id)} className="touch-target rounded-lg text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"><Trash2 className="h-4 w-4" /></button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <Card padding="none" className="hidden overflow-hidden xl:block">
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">SKU</th>
+                <th scope="col">Category</th>
+                <th scope="col">MRP</th>
+                <th scope="col">Selling Price</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((product) => (
+                <tr key={product.id} className="hover:bg-surface-canvas/70">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className="h-11 w-11 rounded-xl bg-surface-subtle object-contain p-1"
+                      />
+                      <div>
+                        <p className="font-bold text-ink-primary">{product.name}</p>
+                        <p className="text-xs text-ink-muted">
+                          {product.brand} • {product.unit}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-ink-secondary">
+                    {product.sku}
+                  </td>
+                  <td className="px-4 py-3 text-xs font-semibold text-ink-secondary">
+                    {product.category}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-ink-muted">
+                    {formatINR(product.mrp)}
+                  </td>
+                  <td className="px-4 py-3 font-extrabold text-ink-primary">
+                    {formatINR(product.sellingPrice)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge variant={product.isActive ? 'success' : 'neutral'}>
+                      {product.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setEditing(product);
+                          setModalOpen(true);
+                        }}
+                        leftIcon={<Edit2 className="h-3.5 w-3.5" />}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title={product.isActive ? 'Deactivate' : 'Activate'}
+                        onClick={() =>
+                          updateProduct(product.id, { isActive: !product.isActive })
+                        }
+                        leftIcon={<Power className="h-3.5 w-3.5" />}
+                      >
+                        {product.isActive ? 'Hide' : 'Show'}
+                      </Button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${product.name}`}
+                        onClick={() => deleteProduct(product.id)}
+                        className="rounded-lg p-1.5 text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <ProductFormModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        editingProduct={editing}
+        onSave={(data, initialStock) => {
+          if (editing) {
+            updateProduct(editing.id, data);
+          } else {
+            addProduct(data, initialStock);
+          }
+        }}
+      />
+    </div>
+  );
+};

@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Preserve the bright brand accent; use the deeper orange for white-on-orange actions. */
+    --brand-orange: 252 128 25;
+    --brand-orange-strong: 200 77 0;
+    --brand-orange-hover: 168 63 0;
+    --brand-orange-light: 255 243 232;
+    --brand-orange-muted: 242 196 158;
+
+    --surface-canvas: 250 248 245;
+    --surface-card: 255 255 255;
+    --surface-subtle: 244 241 236;
+    --surface-border: 232 227 220;
+
+    --ink-primary: 28 28 30;
+    --ink-secondary: 74 74 82;
+    --ink-muted: 101 101 112;
+
+    --status-success: 21 112 55;
+    --status-success-bg: 220 252 231;
+    --status-warning: 138 75 0;
+    --status-warning-bg: 254 243 199;
+    --status-danger: 185 28 28;
+    --status-danger-bg: 254 226 226;
+    --status-info: 29 78 216;
+    --status-info-bg: 219 234 254;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    color: rgb(var(--ink-primary));
+    background: rgb(var(--brand-orange-muted));
+  }
+}
+
+@layer base {
+  html {
+    min-width: 320px;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+    background-color: rgb(var(--surface-canvas));
+    color: rgb(var(--ink-primary));
+    min-width: 320px;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (max-width: 639px) {
+    button {
+      min-height: 44px;
+    }
+
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select {
+      min-height: 44px;
+      font-size: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .safe-area-right {
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .safe-area-left {
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+  .touch-target {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: rgb(var(--surface-subtle));
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgb(var(--ink-muted) / 0.4);
+    border-radius: 9999px;
+  }
+}
+
+@layer components {
+  .data-table {
+    @apply w-full border-separate border-spacing-0 text-left text-sm;
+  }
+
+  .data-table thead {
+    @apply bg-surface-subtle;
+  }
+
+  .data-table th {
+    @apply whitespace-nowrap border-b border-surface-border px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wide text-ink-secondary;
+  }
+
+  .data-table tbody {
+    @apply divide-y divide-surface-border;
+  }
+
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-surface-canvas/60;
+  }
+
+  .data-table td {
+    @apply px-4 py-3.5 align-middle;
+  }
+}
+
+/* Unlayered so component utilities cannot accidentally suppress keyboard focus. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--brand-orange-strong));
+  outline-offset: 2px;
+}
