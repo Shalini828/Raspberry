@@ -37,3 +37,4 @@ __pycache__/
 .coverage
 htmlcov/
 uploads/
+*.tsbuildinfo
