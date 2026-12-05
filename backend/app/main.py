@@ -1,7 +1,7 @@
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.routers import auth
-from fastapi import FastAPI
+from app.routers import auth, students, universities
+from fastapi import FastAPI 
 
 # Initialize FastAPI application
 app = FastAPI(
@@ -20,6 +20,8 @@ app.add_middleware(
 
 API_PREFIX = "/api/v1"   # matches VITE_API_BASE_URL in the frontend's .env.example
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(universities.router, prefix=API_PREFIX)
+app.include_router(students.router, prefix=API_PREFIX)
 
 # Root endpoint
 @app.get("/")

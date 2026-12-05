@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.auth import LoginRequest, MeResponse, StudentRegisterRequest, TokenResponse
 from app.schemas.user import UserResponse
 from app.services.audit import log_action
+from app.schemas.student import StudentProfile
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -28,6 +29,7 @@ def _token_response(user: User) -> TokenResponse:
         expires_in=expires_in,
         user=UserResponse.model_validate(user),
         verification_status=user.student.verification_status if user.student else None,
+                student=StudentProfile.from_student(user.student) if user.student else None,   
     )
 
 
@@ -102,6 +104,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
 @router.get("/me", response_model=MeResponse)
 def read_me(user: User = Depends(get_current_user)):
     return MeResponse(
+                student=StudentProfile.from_student(user.student) if user.student else None,
         user=UserResponse.model_validate(user),
         verification_status=user.student.verification_status if user.student else None,
     )
