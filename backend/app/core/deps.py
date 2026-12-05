@@ -56,21 +56,23 @@ def get_current_student(user: User = Depends(require_roles("student"))) -> Stude
         raise HTTPException(status.HTTP_403_FORBIDDEN, "No student profile found for this account")
     return user.student
 
-
-def require_verified_student(
-    student: Student = Depends(get_current_student),
-    db: Session = Depends(get_db),
-) -> Student:
-    """Guards pantry scan, catalogue, orders. Enforces FR-06 on the server."""
+def expire_verification_if_due(student: Student, db: Session) -> None:
+    """If a verified student's validity date has passed, mark them expired."""
     valid_until = student.verification_valid_until
     if (
         student.verification_status == "verified"
         and valid_until is not None
         and valid_until < datetime.now(timezone.utc)
     ):
-        # verification ran out (e.g. new academic year): mark it so the student re-verifies
         student.verification_status = "expired"
         db.commit()
+
+def require_verified_student(
+    student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+) -> Student:
+    """Guards pantry scan, catalogue, orders. Enforces FR-06 on the server."""
+    expire_verification_if_due(student, db)
 
     if student.verification_status != "verified":
         raise HTTPException(

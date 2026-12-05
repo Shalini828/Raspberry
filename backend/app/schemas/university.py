@@ -49,3 +49,20 @@ class UniversityResponse(BaseModel):
     address: str | None
 
     model_config = ConfigDict(from_attributes=True)
+
+class HostelOption(BaseModel):
+    id: int
+    name: str
+
+
+class UniversityOption(BaseModel):
+    id: int
+    name: str
+    short_name: str | None
+    city: str | None
+    email_domain: str | None
+    hostels: list[HostelOption]
+
+
+class UniversityListResponse(BaseModel):
+    items: list[UniversityOption]
