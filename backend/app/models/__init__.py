@@ -19,3 +19,6 @@ from app.models.supplier import Supplier
 from app.models.replenishment_order import ReplenishmentOrder
 from app.models.replenishment_order_item import ReplenishmentOrderItem
 from app.models.notification import Notification
+from app.models.email_otp import EmailOTP
+from app.models.student_registry import StudentRegistryRecord
+from app.models.verification_attempt import VerificationAttempt

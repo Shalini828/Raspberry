@@ -1,7 +1,9 @@
+from sqlalchemy.sql import expression
 
-from sqlalchemy import (
+from sqlalchemy import(
     Column,
     Integer,
+    Boolean,
     String,
     DateTime,
     ForeignKey,
@@ -94,6 +96,14 @@ class Student(Base):
         Integer,
         nullable=False,
         default=0
+    )
+    
+    
+    institutional_email_verified = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=expression.false(),   # existing rows get FALSE in the migration
     )
 
     created_at = Column(
