@@ -176,15 +176,18 @@ export const VerificationPage: React.FC = () => {
           </p>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+            <label htmlFor="campus-otp" className="block text-xs font-semibold uppercase tracking-wide text-ink-secondary">
               Simulated Campus OTP
             </label>
             <div className="flex gap-2">
               <input
+                id="campus-otp"
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 value={emailOtpInput}
                 onChange={(e) => setEmailOtpInput(e.target.value)}
-                className="w-full rounded-xl border border-surface-border px-3 py-2 font-mono text-sm focus:border-brand-orange-strong focus:outline-none"
+                className="min-w-0 w-full rounded-xl border border-surface-border px-3 py-2 font-mono text-sm focus:border-brand-orange-strong focus:outline-none"
               />
               <Button
                 size="sm"
@@ -212,15 +215,22 @@ export const VerificationPage: React.FC = () => {
             {selectedFileName && <Badge variant="info">Attached</Badge>}
           </div>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-surface-border bg-surface-canvas px-4 py-6 text-center transition hover:border-brand-orange">
+          <label htmlFor="student-id-upload" className="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-surface-border bg-surface-canvas px-4 py-6 text-center transition hover:border-brand-orange focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-orange-strong">
             <Upload className="h-6 w-6 text-brand-orange-hover" />
             <span className="mt-2 text-xs font-bold text-ink-primary">
               {selectedFileName ? selectedFileName : 'Click to upload Student ID (PNG/JPG)'}
             </span>
-            <span className="mt-1 text-[11px] text-ink-muted">
+            <span id="student-id-upload-hint" className="mt-1 text-[11px] text-ink-muted">
               Mock upload — processed locally in your browser
             </span>
-            <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+            <input
+              id="student-id-upload"
+              type="file"
+              accept="image/*"
+              aria-describedby="student-id-upload-hint"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              onChange={handleFileChange}
+            />
           </label>
 
           {previewUrl && (
