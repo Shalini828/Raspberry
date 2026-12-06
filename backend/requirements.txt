@@ -15,3 +15,4 @@ rapidfuzz
 pillow
 pytesseract
 APScheduler==3.11.3
+qrcode[pil]
