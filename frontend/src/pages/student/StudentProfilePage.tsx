@@ -58,6 +58,13 @@ export const StudentProfilePage: React.FC = () => {
                 <Building2 className="h-3.5 w-3.5 text-brand-orange-hover" />
                 {university?.name} • {hostel?.name}
               </p>
+              <p className="mt-2 max-w-xl text-sm text-ink-secondary">
+                {student.verificationStatus === 'verified'
+                  ? 'Your student status is verified and you can place pantry orders.'
+                  : student.verificationStatus === 'pending'
+                    ? 'Verification is pending. Pantry ordering remains unavailable until review is complete.'
+                    : 'Verification was not approved. Review your details or submit the required information again.'}
+              </p>
             </div>
           </div>
 

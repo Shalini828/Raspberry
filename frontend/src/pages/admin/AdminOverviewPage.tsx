@@ -6,6 +6,8 @@ import {
   IndianRupee,
   Package,
   ShoppingBag,
+  Store,
+  Clock3,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -29,6 +31,9 @@ export const AdminOverviewPage: React.FC = () => {
   const products = useAppStore((s) => s.products);
   const inventory = useAppStore((s) => s.inventory);
   const pantries = useAppStore((s) => s.pantries);
+
+  const pendingOrders = orders.filter((order) => order.paymentStatus === 'paid' && order.collectionStatus === 'ready_for_collection');
+  const recentOrders = [...orders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
 
   const metrics = useMemo(
     () => adminService.computeOverviewMetrics(orders, students, products, inventory),
@@ -67,7 +72,7 @@ export const AdminOverviewPage: React.FC = () => {
         <div>
           <h2 className="text-2xl font-extrabold text-ink-primary">Operations Overview</h2>
           <p className="text-sm text-ink-secondary">
-            Real-time campus pantry KPIs, stock health, and replenishment alerts
+            Current campus pantry KPIs, stock health, and replenishment alerts
           </p>
         </div>
         <div className="flex gap-2">
@@ -81,7 +86,7 @@ export const AdminOverviewPage: React.FC = () => {
       </div>
 
       {/* 6 Core KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Sales"
           value={formatINR(metrics.totalSales)}
@@ -92,7 +97,7 @@ export const AdminOverviewPage: React.FC = () => {
         <StatCard
           title="Total Orders"
           value={metrics.totalOrders}
-          subtitle="₹0 delivery fee across all orders"
+          subtitle="Paid orders in the prototype records"
           icon={<ShoppingBag className="h-5 w-5" />}
           accent="blue"
         />
@@ -124,6 +129,20 @@ export const AdminOverviewPage: React.FC = () => {
           icon={<Boxes className="h-5 w-5" />}
           accent="amber"
         />
+        <StatCard
+          title="Campus Pantries"
+          value={pantries.length}
+          subtitle={`${pantries.filter((pantry) => pantry.status === 'open').length} currently open`}
+          icon={<Store className="h-5 w-5" />}
+          accent="blue"
+        />
+        <StatCard
+          title="Pending Pickups"
+          value={pendingOrders.length}
+          subtitle="Paid orders awaiting collection"
+          icon={<Clock3 className="h-5 w-5" />}
+          accent="amber"
+        />
       </div>
 
       {/* Low Stock, Expiry & Discrepancy Alerts */}
@@ -141,7 +160,7 @@ export const AdminOverviewPage: React.FC = () => {
             </Button>
           </div>
 
-          <div className="space-y-2.5">
+          {alertRows.length === 0 ? <p role="status" className="rounded-control bg-surface-subtle p-4 text-sm text-ink-secondary">No stock, expiry or discrepancy alerts need attention.</p> : <div className="space-y-2.5">
             {alertRows.map((row) => {
               const recommendedRestock = Math.max(
                 15,
@@ -182,7 +201,7 @@ export const AdminOverviewPage: React.FC = () => {
                 </div>
               );
             })}
-          </div>
+          </div>}
         </Card>
 
         {/* Recent Orders Snapshot */}
@@ -193,8 +212,8 @@ export const AdminOverviewPage: React.FC = () => {
               View All
             </Button>
           </div>
-          <div className="space-y-2.5">
-            {orders.slice(0, 5).map((order) => (
+          {recentOrders.length === 0 ? <p role="status" className="rounded-control bg-surface-subtle p-4 text-sm text-ink-secondary">No orders have been recorded yet.</p> : <div className="space-y-2.5">
+            {recentOrders.map((order) => (
               <div
                 key={order.id}
                 className="flex items-center justify-between rounded-xl border border-surface-border px-3.5 py-2.5"
@@ -213,16 +232,14 @@ export const AdminOverviewPage: React.FC = () => {
                     {formatINR(order.totalAmount)}
                   </p>
                   <Badge
-                    variant={
-                      order.collectionStatus === 'collected' ? 'success' : 'orange'
-                    }
+                    variant={order.collectionStatus === 'cancelled' ? 'danger' : order.collectionStatus === 'collected' ? 'success' : order.paymentStatus !== 'paid' ? 'warning' : 'orange'}
                   >
-                    {order.collectionStatus === 'collected' ? 'Collected' : 'Ready'}
+                    {order.collectionStatus === 'cancelled' ? 'Cancelled' : order.collectionStatus === 'collected' ? 'Collected' : order.paymentStatus !== 'paid' ? `Payment ${order.paymentStatus}` : 'Ready for collection'}
                   </Badge>
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
         </Card>
       </div>
     </div>

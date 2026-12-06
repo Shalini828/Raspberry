@@ -32,8 +32,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [imageUrl, setImageUrl] = useState('');
   const [initialStock, setInitialStock] = useState('25');
   const [isBundle, setIsBundle] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
+    setFormError(null);
     if (editingProduct) {
       setName(editingProduct.name);
       setSku(editingProduct.sku);
@@ -76,8 +78,16 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const numericSelling = Math.max(1, Number(sellingPrice) || 10);
-    const numericMrp = Math.max(numericSelling, Number(mrp) || numericSelling);
+    const numericSelling = Number(sellingPrice);
+    const enteredMrp = Number(mrp);
+    const numericTax = Number(taxRatePercent);
+    const enteredStock = Number(initialStock);
+    if (!name.trim() || !sku.trim()) { setFormError('Product name and SKU are required.'); return; }
+    if (!Number.isFinite(numericSelling) || numericSelling <= 0 || !Number.isFinite(enteredMrp) || enteredMrp <= 0) { setFormError('Enter positive MRP and selling prices.'); return; }
+    if (!Number.isFinite(numericTax) || numericTax < 0 || numericTax > 28) { setFormError('GST must be between 0% and 28%.'); return; }
+    if (!editingProduct && (!Number.isInteger(enteredStock) || enteredStock < 0)) { setFormError('Initial stock must be a whole number of zero or more.'); return; }
+    setFormError(null);
+    const numericMrp = Math.max(numericSelling, enteredMrp);
     const finalImage =
       imageUrl.trim() ||
       createProductArt(name || 'Campus Item', `₹${numericSelling} • ${unit}`, category);
@@ -91,13 +101,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         description: description.trim() || 'Fresh pantry essential for hostel students.',
         mrp: numericMrp,
         sellingPrice: numericSelling,
-        taxRatePercent: Number(taxRatePercent) || 5,
+        taxRatePercent: numericTax,
         unit: unit.trim() || '1 unit',
         imageUrl: finalImage,
         isActive: editingProduct ? editingProduct.isActive : true,
         isBundle: isBundle || category === 'Student bundles',
       },
-      editingProduct ? undefined : Math.max(0, Number(initialStock) || 20)
+      editingProduct ? undefined : enteredStock
     );
     onClose();
   };
@@ -153,6 +163,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             label="MRP (₹)"
             type="number"
             min="1"
+            step="0.01"
+            required
             value={mrp}
             onChange={(e) => setMrp(e.target.value)}
           />
@@ -160,6 +172,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             label="Selling Price (₹)"
             type="number"
             min="1"
+            step="0.01"
+            required
             value={sellingPrice}
             onChange={(e) => setSellingPrice(e.target.value)}
           />
@@ -168,6 +182,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             type="number"
             min="0"
             max="28"
+            step="1"
+            required
             value={taxRatePercent}
             onChange={(e) => setTaxRatePercent(e.target.value)}
           />
@@ -176,6 +192,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               label="Initial Stock / Pantry"
               type="number"
               min="0"
+              step="1"
+              required
               value={initialStock}
               onChange={(e) => setInitialStock(e.target.value)}
             />
@@ -183,10 +201,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+          <label htmlFor="product-description" className="block text-xs font-semibold uppercase tracking-wide text-ink-secondary">
             Description
           </label>
           <textarea
+            id="product-description"
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -202,10 +221,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             onChange={(e) => setImageUrl(e.target.value)}
             placeholder="Leave blank for auto-generated art"
           />
-          <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-surface-border bg-surface-subtle px-4 text-xs font-semibold text-ink-primary hover:bg-white">
+          <label htmlFor="product-image-upload" className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-surface-border bg-surface-subtle px-4 text-xs font-semibold text-ink-primary hover:bg-white focus-within:ring-2 focus-within:ring-brand-orange-strong">
             <Upload className="h-4 w-4 text-brand-orange-hover" />
             <span>Upload Image File</span>
-            <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+            <input id="product-image-upload" type="file" accept="image/*" className="sr-only" onChange={handleImageUpload} />
           </label>
         </div>
 
@@ -218,6 +237,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           />
           Mark as Student Bundle Combo
         </label>
+
+        {formError && <p role="alert" className="rounded-control bg-status-danger-bg px-3 py-2 text-sm font-semibold text-status-danger">{formError}</p>}
 
         <div className="flex justify-end gap-2.5 border-t border-surface-border pt-4">
           <Button variant="outline" onClick={onClose}>

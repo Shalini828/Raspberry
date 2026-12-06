@@ -40,6 +40,7 @@ export const OrderReceiptPage: React.FC = () => {
   }
 
   const isCollected = order.collectionStatus === 'collected';
+  const isCancelled = order.collectionStatus === 'cancelled';
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -53,7 +54,7 @@ export const OrderReceiptPage: React.FC = () => {
           Back to Orders
         </Button>
 
-        {!isCollected && (
+        {!isCollected && !isCancelled && (
           <Button
             size="sm"
             variant="outline"
@@ -98,8 +99,8 @@ export const OrderReceiptPage: React.FC = () => {
             </div>
 
             <div className="flex flex-col items-end gap-1.5">
-              <Badge variant={isCollected ? 'success' : 'orange'}>
-                {isCollected ? (
+              <Badge variant={isCancelled ? 'danger' : isCollected ? 'success' : 'orange'}>
+                {isCancelled ? <>Cancelled</> : isCollected ? (
                   <>
                     <CheckCircle2 className="h-3.5 w-3.5" /> Collected
                   </>
@@ -115,19 +116,22 @@ export const OrderReceiptPage: React.FC = () => {
         </div>
 
         {/* QR Code + Collection Instructions */}
-        <div className="grid gap-6 border-b border-surface-border bg-surface-canvas p-6 md:grid-cols-12 md:items-center">
-          <div className="flex justify-center md:col-span-5">
+        <div className="grid gap-6 border-b border-surface-border bg-surface-canvas p-4 sm:p-6 md:grid-cols-12 md:items-center">
+          {isCancelled && <div role="status" className="md:col-span-12 rounded-control border border-status-danger/25 bg-status-danger-bg p-3 text-sm text-status-danger">This order was cancelled and its QR receipt is no longer valid.</div>}
+          {!isCancelled && <div className="flex justify-center md:col-span-5">
             <QrCodeView
               value={order.qrPayload}
               size={Math.min(180, typeof window === 'undefined' ? 180 : window.innerWidth - 64)}
               label={order.receiptCode}
             />
-          </div>
+          </div>}
           <div className="space-y-3 md:col-span-7">
             <h2 className="text-base font-extrabold text-ink-primary">
-              {isCollected ? 'Items Handed Over' : 'Collection Instructions'}
+              {isCancelled ? 'Order Cancelled' : isCollected ? 'Items Handed Over' : 'Collection Instructions'}
             </h2>
-            {isCollected ? (
+            {isCancelled ? (
+              <p className="text-sm font-semibold text-status-danger">This order cannot be collected. Refer to the order history for its payment record.</p>
+            ) : isCollected ? (
               <p className="text-sm text-status-success font-semibold">
                 Collected on {formatDateTime(order.collectedAt || order.createdAt)} (Verified by{' '}
                 {order.collectedBy || 'Pantry Attendant'}). This QR receipt is now redeemed.

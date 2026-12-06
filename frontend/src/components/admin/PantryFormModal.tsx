@@ -22,6 +22,7 @@ export const PantryFormModal: React.FC<PantryFormModalProps> = ({
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [universityId, setUniversityId] = useState(UNIVERSITIES[0].id);
+  const [hostelId, setHostelId] = useState('');
   const [location, setLocation] = useState('');
   const [operatingHours, setOperatingHours] = useState('7:00 AM – 2:30 AM');
   const [status, setStatus] = useState<PantryStatus>('open');
@@ -33,6 +34,7 @@ export const PantryFormModal: React.FC<PantryFormModalProps> = ({
       setName(editingPantry.name);
       setCode(editingPantry.code);
       setUniversityId(editingPantry.universityId);
+      setHostelId(editingPantry.hostelId || '');
       setLocation(editingPantry.location);
       setOperatingHours(editingPantry.operatingHours);
       setStatus(editingPantry.status);
@@ -42,6 +44,7 @@ export const PantryFormModal: React.FC<PantryFormModalProps> = ({
       setName('');
       setCode(`GBU-NEW-${Math.floor(10 + Math.random() * 89)}`);
       setUniversityId(UNIVERSITIES[0].id);
+      setHostelId('');
       setLocation('');
       setOperatingHours('7:00 AM – 2:30 AM');
       setStatus('open');
@@ -56,6 +59,7 @@ export const PantryFormModal: React.FC<PantryFormModalProps> = ({
       name: name.trim(),
       code: code.trim().toUpperCase(),
       universityId,
+      hostelId: hostelId || undefined,
       location: location.trim(),
       operatingHours: operatingHours.trim(),
       status,
@@ -93,8 +97,17 @@ export const PantryFormModal: React.FC<PantryFormModalProps> = ({
           <Select
             label="University"
             value={universityId}
-            onChange={(e) => setUniversityId(e.target.value)}
+            onChange={(e) => { setUniversityId(e.target.value); setHostelId(''); }}
             options={UNIVERSITIES.map((u) => ({ value: u.id, label: u.name }))}
+          />
+          <Select
+            label="Hostel / Campus Area"
+            value={hostelId}
+            onChange={(e) => setHostelId(e.target.value)}
+            options={[
+              { value: '', label: 'Campus location (no hostel)' },
+              ...(UNIVERSITIES.find((u) => u.id === universityId)?.hostels || []).map((hostel) => ({ value: hostel.id, label: hostel.name })),
+            ]}
           />
           <Select
             label="Operational Status"

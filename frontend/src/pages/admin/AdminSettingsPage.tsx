@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { RefreshCw, Server, ShieldAlert } from 'lucide-react';
-import { API_CONFIG } from '@/api/client';
+import { API_CONFIG } from '@/services/apiClient';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -61,6 +61,7 @@ export const AdminSettingsPage: React.FC = () => {
             variant="danger"
             leftIcon={<RefreshCw className="h-4 w-4" />}
             onClick={() => {
+              if (!window.confirm('Reset all local prototype data to its initial demo state?')) return;
               resetDemoState();
               setResetDone(true);
             }}

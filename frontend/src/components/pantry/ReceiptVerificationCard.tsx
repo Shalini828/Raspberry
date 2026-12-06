@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, PackageCheck, UserCheck, X } from 'lucide-react';
+import { CheckCircle2, PackageCheck, ShieldAlert, UserCheck, X } from 'lucide-react';
 import { Order } from '@/types';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -16,15 +16,18 @@ export const ReceiptVerificationCard: React.FC<ReceiptVerificationCardProps> = (
   onConfirmHandover,
 }) => {
   const isCollected = order.collectionStatus === 'collected';
+  const isCancelled = order.collectionStatus === 'cancelled';
+  const isUnpaid = order.paymentStatus !== 'paid';
+  const canCollect = !isCollected && !isCancelled && !isUnpaid;
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <Card className="min-w-0 border-2 border-status-success/40 p-4 sm:p-6 space-y-5">
+    <Card className={`min-w-0 border-2 p-4 sm:p-6 space-y-5 ${canCollect ? 'border-status-success/40' : 'border-status-danger/30'}`}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-surface-border pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <Badge variant={isCollected ? 'neutral' : 'success'}>
-              {isCollected ? 'Already Collected' : 'Valid & Ready for Handover'}
+            <Badge variant={isCancelled || isUnpaid ? 'danger' : isCollected ? 'neutral' : 'success'}>
+              {isCancelled ? 'Cancelled' : isUnpaid ? 'Payment Unsettled' : isCollected ? 'Already Collected' : 'Valid & Ready for Handover'}
             </Badge>
             <span className="font-mono text-xs font-bold text-ink-muted">
               {order.receiptCode}
@@ -72,12 +75,15 @@ export const ReceiptVerificationCard: React.FC<ReceiptVerificationCardProps> = (
         </div>
       </div>
 
-      {isCollected ? (
+      {!canCollect ? (
         <div className="flex items-center gap-2 rounded-xl bg-surface-subtle p-3.5 text-xs font-semibold text-ink-secondary">
-          <CheckCircle2 className="h-4 w-4 text-status-success" />
+          {isCollected ? <CheckCircle2 className="h-4 w-4 text-status-success" /> : <ShieldAlert className="h-4 w-4 text-status-danger" />}
           <span>
-            Handed over on {formatDateTime(order.collectedAt || order.createdAt)} by{' '}
-            {order.collectedBy || 'Attendant'}.
+            {isCollected
+              ? `Handed over on ${formatDateTime(order.collectedAt || order.createdAt)} by ${order.collectedBy || 'Attendant'}.`
+              : isCancelled
+                ? 'This order was cancelled. Do not hand over items.'
+                : 'Payment is not settled. Do not hand over items.'}
           </span>
         </div>
       ) : confirming ? (

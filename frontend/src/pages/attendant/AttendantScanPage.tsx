@@ -33,9 +33,11 @@ export const AttendantScanPage: React.FC = () => {
 
   const [manualCode, setManualCode] = useState(prefillCode || '');
   const [verifiedOrder, setVerifiedOrder] = useState<Order | null>(null);
+  const [rejectedOrder, setRejectedOrder] = useState<Order | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraHint, setCameraHint] = useState<string | null>(null);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -62,6 +64,7 @@ export const AttendantScanPage: React.FC = () => {
     setErrorMessage(null);
     setSuccessBanner(null);
     setVerifiedOrder(null);
+    setRejectedOrder(null);
 
     const res = orderService.verifyReceiptForAttendant(
       rawInput,
@@ -70,8 +73,10 @@ export const AttendantScanPage: React.FC = () => {
     );
     if (!res.success || !res.data) {
       setErrorMessage(res.message || 'Receipt verification failed.');
+      setRejectedOrder(res.data || null);
       return false;
     }
+    setRejectedOrder(null);
     setVerifiedOrder(res.data);
     return true;
   };
@@ -86,6 +91,7 @@ export const AttendantScanPage: React.FC = () => {
   const startCamera = async () => {
     if (scannerRef.current) return;
     scanInProgressRef.current = false;
+    setCameraStarting(true);
     setCameraHint('Starting camera...');
     try {
       const qr = new Html5Qrcode(regionId);
@@ -102,10 +108,12 @@ export const AttendantScanPage: React.FC = () => {
         () => {}
       );
       setCameraActive(true);
+      setCameraStarting(false);
       setCameraHint(null);
     } catch {
       await stopCamera(false);
       setCameraActive(false);
+      setCameraStarting(false);
       setCameraHint(
         'Camera unavailable or permission denied. Enter the receipt code manually or pick a demo order below.'
       );
@@ -138,17 +146,41 @@ export const AttendantScanPage: React.FC = () => {
       </div>
 
       {errorMessage && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-status-danger-bg p-4 text-sm font-semibold text-status-danger">
+        <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-status-danger-bg p-4 text-sm font-semibold text-status-danger">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {successBanner && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-green-200 bg-status-success-bg p-4 text-sm font-bold text-status-success">
+        <div role="status" aria-live="polite" className="flex items-center gap-2.5 rounded-2xl border border-green-200 bg-status-success-bg p-4 text-sm font-bold text-status-success">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
           <span>{successBanner}</span>
         </div>
+      )}
+
+      {rejectedOrder && (
+        <Card className="border-l-4 border-l-status-danger p-4 sm:p-5" aria-live="polite">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-ink-primary">Order details — not cleared for collection</h2>
+              <p className="mt-1 text-sm text-ink-secondary">{rejectedOrder.studentName} · {rejectedOrder.studentEmail}</p>
+              <p className="mt-1 font-mono text-xs text-ink-muted">{rejectedOrder.id} · {rejectedOrder.receiptCode}</p>
+            </div>
+            <Badge variant={rejectedOrder.collectionStatus === 'cancelled' || rejectedOrder.paymentStatus !== 'paid' ? 'danger' : 'neutral'}>
+              {rejectedOrder.collectionStatus === 'cancelled' ? 'Cancelled' : rejectedOrder.collectionStatus === 'collected' ? 'Already collected' : rejectedOrder.paymentStatus !== 'paid' ? 'Payment unsettled' : 'Verification failed'}
+            </Badge>
+          </div>
+          <ul className="mt-4 divide-y divide-surface-border border-y border-surface-border">
+            {rejectedOrder.items.map((item) => (
+              <li key={item.productId} className="flex justify-between gap-3 py-2.5 text-sm">
+                <span className="text-ink-primary">{item.name}</span>
+                <span className="shrink-0 font-semibold text-ink-secondary">Qty {item.quantity}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-ink-muted">Do not hand over items. Follow the status and ask the student to contact pantry support if needed.</p>
+        </Card>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -165,8 +197,8 @@ export const AttendantScanPage: React.FC = () => {
                   Stop
                 </Button>
               ) : (
-                <Button size="sm" onClick={startCamera} leftIcon={<Camera className="h-4 w-4" />}>
-                  Start Camera
+                <Button size="sm" onClick={startCamera} isLoading={cameraStarting} disabled={cameraStarting} leftIcon={<Camera className="h-4 w-4" />}>
+                  {cameraStarting ? 'Starting camera' : 'Start Camera'}
                 </Button>
               )}
             </div>
@@ -176,8 +208,8 @@ export const AttendantScanPage: React.FC = () => {
               {!cameraActive && (
                 <div className="flex flex-col items-center px-4 pb-6 text-center">
                   <QrCode className="h-8 w-8 text-ink-muted" />
-                  <p className="mt-2 text-xs text-ink-secondary">
-                    {cameraHint || 'Scan the QR code on the student’s digital receipt.'}
+                  <p role={cameraHint ? 'status' : undefined} className="mt-2 max-w-sm text-sm text-ink-secondary">
+                    {cameraHint || 'Allow camera access when prompted, then point the camera at the QR code on the student’s receipt. You can enter the code manually if camera access is unavailable.'}
                   </p>
                 </div>
               )}
@@ -226,8 +258,8 @@ export const AttendantScanPage: React.FC = () => {
                       {o.items.length} line item(s)
                     </p>
                   </div>
-                  <Badge variant={o.collectionStatus === 'collected' ? 'neutral' : 'orange'}>
-                    {o.collectionStatus === 'collected' ? 'Already Collected' : 'Ready'}
+                  <Badge variant={o.collectionStatus === 'cancelled' ? 'danger' : o.collectionStatus === 'collected' ? 'neutral' : o.paymentStatus !== 'paid' ? 'warning' : 'orange'}>
+                    {o.collectionStatus === 'cancelled' ? 'Cancelled' : o.collectionStatus === 'collected' ? 'Already Collected' : o.paymentStatus !== 'paid' ? 'Payment Unsettled' : 'Ready'}
                   </Badge>
                 </button>
               ))}
