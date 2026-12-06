@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarCheck,
   CheckCircle2,
   Clock,
   PackageCheck,
@@ -30,6 +31,13 @@ export const AttendantOverviewPage: React.FC = () => {
     (o) => o.paymentStatus === 'paid' && o.collectionStatus === 'ready_for_collection'
   );
   const collectedOrders = pantryOrders.filter((o) => o.collectionStatus === 'collected');
+  const today = new Date();
+  const collectedToday = collectedOrders.filter((order) => {
+    const collectedAt = new Date(order.collectedAt || order.createdAt);
+    return collectedAt.getFullYear() === today.getFullYear() &&
+      collectedAt.getMonth() === today.getMonth() &&
+      collectedAt.getDate() === today.getDate();
+  });
 
   const pantryAlerts = inventory
     .filter((i) => i.pantryId === activePantryId)
@@ -42,7 +50,9 @@ export const AttendantOverviewPage: React.FC = () => {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="success">Counter Active</Badge>
+              <Badge variant={pantry?.status === 'open' ? 'success' : 'warning'}>
+                {pantry?.status === 'open' ? 'Counter Open' : pantry?.status === 'maintenance' ? 'Maintenance' : 'Counter Closed'}
+              </Badge>
               <span className="font-mono text-xs font-semibold text-ink-muted">
                 {pantry?.code}
               </span>
@@ -65,7 +75,7 @@ export const AttendantOverviewPage: React.FC = () => {
       </Card>
 
       {/* Metrics */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase text-ink-muted">
@@ -80,14 +90,23 @@ export const AttendantOverviewPage: React.FC = () => {
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase text-ink-muted">
-              Collected Orders
+              Collected Today
             </span>
             <CheckCircle2 className="h-5 w-5 text-status-success" />
           </div>
           <p className="mt-2 text-3xl font-extrabold text-ink-primary">
-            {collectedOrders.length}
+            {collectedToday.length}
           </p>
-          <p className="mt-1 text-xs text-ink-secondary">Verified QR redemptions</p>
+          <p className="mt-1 text-xs text-ink-secondary">Verified handovers today</p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase text-ink-muted">Completed Total</span>
+            <CalendarCheck className="h-5 w-5 text-status-success" />
+          </div>
+          <p className="mt-2 text-3xl font-extrabold text-ink-primary">{collectedOrders.length}</p>
+          <p className="mt-1 text-xs text-ink-secondary">All recorded handovers</p>
         </Card>
 
         <Card className="p-5">
@@ -115,8 +134,13 @@ export const AttendantOverviewPage: React.FC = () => {
           </div>
 
           {readyOrders.length === 0 ? (
-            <div className="rounded-xl bg-surface-subtle p-6 text-center text-sm text-ink-muted">
-              No pending pickups at {pantry?.name} right now.
+            <div className="space-y-3">
+              <p className="rounded-xl bg-surface-subtle p-5 text-center text-sm text-ink-secondary" role="status">
+                No pending pickups at {pantry?.name} right now. Scan a receipt when a student is ready to collect.
+              </p>
+              <Button className="w-full" onClick={() => navigate('/attendant/scan')} leftIcon={<QrCode className="h-4 w-4" />}>
+                Scan or enter a receipt
+              </Button>
             </div>
           ) : (
             <div className="space-y-3">

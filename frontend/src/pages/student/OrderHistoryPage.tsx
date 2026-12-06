@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Clock, QrCode, ReceiptText } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, QrCode, ReceiptText, XCircle } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -39,6 +39,7 @@ export const OrderHistoryPage: React.FC = () => {
       <div className="space-y-3.5">
         {studentOrders.map((order) => {
           const collected = order.collectionStatus === 'collected';
+          const cancelled = order.collectionStatus === 'cancelled';
           return (
             <Card key={order.id} hover className="p-5">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -47,8 +48,8 @@ export const OrderHistoryPage: React.FC = () => {
                     <span className="font-mono text-xs font-extrabold text-ink-primary">
                       {order.id}
                     </span>
-                    <Badge variant={collected ? 'success' : 'orange'}>
-                      {collected ? (
+                    <Badge variant={cancelled ? 'danger' : collected ? 'success' : 'orange'}>
+                      {cancelled ? <><XCircle className="h-3 w-3" /> Cancelled</> : collected ? (
                         <>
                           <CheckCircle2 className="h-3 w-3" /> Collected
                         </>

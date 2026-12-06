@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { EmptyState } from '@/components/common/EmptyState';
 import {
   formatINR,
   getDaysUntilExpiry,
@@ -37,7 +38,8 @@ export const AdminInventoryPage: React.FC = () => {
         const matchesSearch =
           !q ||
           row.product.name.toLowerCase().includes(q) ||
-          row.product.category.toLowerCase().includes(q);
+          row.product.category.toLowerCase().includes(q) ||
+          row.product.sku.toLowerCase().includes(q);
         if (!matchesSearch) return false;
 
         if (filterMode === 'alerts') {
@@ -106,6 +108,7 @@ export const AdminInventoryPage: React.FC = () => {
               <button
                 key={f.id}
                 type="button"
+                aria-pressed={filterMode === f.id}
                 onClick={() => setFilterMode(f.id)}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                   filterMode === f.id
@@ -119,8 +122,11 @@ export const AdminInventoryPage: React.FC = () => {
           </div>
         </div>
       </Card>
+      <p role="note" className="text-xs text-ink-muted">Quantity and threshold edits are applied immediately to the local demo inventory. Quantities cannot be set below zero.</p>
+      <p role="status" className="text-xs text-ink-secondary">Showing {rows.length} inventory records.</p>
 
       {/* Inventory Table */}
+      {rows.length === 0 ? <EmptyState title="No matching inventory records" description="Try another pantry, search term, or inventory filter." actionLabel="Reset inventory filters" onAction={() => { setSearchQuery(''); setSelectedPantryId('all'); setFilterMode('all'); }} /> : <>
       <div className="space-y-3 xl:hidden">
         {rows.map(({ inv, product, pantry, status, daysToExpiry, nearingExpiry }) => (
           <Card key={`mobile-${inv.id}`} className="space-y-4 p-4">
@@ -147,6 +153,7 @@ export const AdminInventoryPage: React.FC = () => {
                 <input
                   type="number"
                   min={0}
+                  step={1}
                   aria-label={`Available quantity for ${product?.name}`}
                   value={inv.availableQty}
                   onChange={(e) => updateInventoryItem(inv.id, { availableQty: Math.max(0, Number(e.target.value) || 0) })}
@@ -158,6 +165,7 @@ export const AdminInventoryPage: React.FC = () => {
                 <input
                   type="number"
                   min={1}
+                  step={1}
                   aria-label={`Reorder threshold for ${product?.name}`}
                   value={inv.reorderThreshold}
                   onChange={(e) => updateInventoryItem(inv.id, { reorderThreshold: Math.max(1, Number(e.target.value) || 1) })}
@@ -229,6 +237,7 @@ export const AdminInventoryPage: React.FC = () => {
                     <input
                       type="number"
                       min={0}
+                      step={1}
                       aria-label={`Available quantity for ${product?.name}`}
                       value={inv.availableQty}
                       onChange={(e) =>
@@ -246,6 +255,7 @@ export const AdminInventoryPage: React.FC = () => {
                     <input
                       type="number"
                       min={1}
+                      step={1}
                       aria-label={`Reorder threshold for ${product?.name}`}
                       value={inv.reorderThreshold}
                       onChange={(e) =>
@@ -329,6 +339,7 @@ export const AdminInventoryPage: React.FC = () => {
           </table>
         </div>
       </Card>
+      </>}
     </div>
   );
 };

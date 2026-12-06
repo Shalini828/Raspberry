@@ -201,6 +201,7 @@ export const AdminLayout: React.FC = () => {
                   navigate('/');
                 }}
                 title="Sign out"
+                aria-label="Sign out"
                 className="touch-target rounded-control border border-surface-border text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary"
               >
                 <LogOut className="h-4 w-4" />

@@ -122,7 +122,7 @@ export const CheckoutPage: React.FC = () => {
       </div>
 
       {paymentError && (
-        <div className="rounded-2xl border border-red-200 bg-status-danger-bg p-4 text-status-danger">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-status-danger-bg p-4 text-status-danger">
           <div className="flex items-start gap-2.5">
             <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
@@ -170,6 +170,8 @@ export const CheckoutPage: React.FC = () => {
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={selected}
+                    disabled={isProcessing}
                     onClick={() => setPaymentMethod(opt.id)}
                     className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition ${
                       selected
