@@ -115,10 +115,11 @@ def extract_id_card_text(document_path: str) -> str:
                 lambda pixel: 255 if pixel > 160 else 0
             )
 
+            custom_config = "--oem 3 --psm 6"
             extracted_text = pytesseract.image_to_string(
                 image,
-                config="--psm 6"
-            )
+                config=custom_config,
+)
 
         return extracted_text.strip()
 
@@ -135,19 +136,9 @@ def extract_id_card_text(document_path: str) -> str:
         )
 
 
+
 def extract_id_card_fields(raw_text: str) -> dict:
-    """
-    Extract common student ID fields from OCR text.
-
-    This is best-effort extraction. It does not verify the
-    authenticity of the document.
-    """
-
-    lines = [
-        line.strip()
-        for line in raw_text.splitlines()
-        if line.strip()
-    ]
+    lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
 
     extracted = {
         "name": None,
@@ -155,26 +146,30 @@ def extract_id_card_fields(raw_text: str) -> dict:
     }
 
     for line in lines:
-
-        # Extract student name.
         if extracted["name"] is None:
             name_match = re.search(
-                r"(?:Name|Student Name)\s*[:\-]\s*(.+)",
+                r"(?:Student\s+Name|Name)\s*[:\-]\s*(.+)",
                 line,
                 re.IGNORECASE,
             )
-
             if name_match:
                 extracted["name"] = name_match.group(1).strip()
 
-        # Extract enrollment / roll / registration number.
         if extracted["enrollment_number"] is None:
             enrollment_match = re.search(
-                r"(?:Enrollment|Enrolment|Roll|Registration|Student)"
-                r"\s*(?:No\.?|Number|ID)\s*[:\-]?\s*([A-Z0-9/-]+)",
+                r"(?:Enrollment|Enrolment|Roll|Registration)"
+                r"\s*(?:No\.?|Number|ID)?\s*[:\-]?\s*([A-Z0-9/-]+)",
                 line,
                 re.IGNORECASE,
             )
+
+            if not enrollment_match:
+                enrollment_match = re.search(
+                    r"\bStudent\s+(?:ID|No\.?|Number)\b"
+                    r"\s*[:\-]?\s*([A-Z0-9/-]+)",
+                    line,
+                    re.IGNORECASE,
+                )
 
             if enrollment_match:
                 extracted["enrollment_number"] = (
@@ -184,17 +179,20 @@ def extract_id_card_fields(raw_text: str) -> dict:
     return extracted
 
 
+
+
 def compare_id_card_with_registry(
     db: Session,
     student: Student,
     extracted_data: dict,
 ) -> dict:
     """
-    Compare OCR-extracted ID information with the student's
-    submitted details and simulated university registry.
+    Compare OCR-extracted ID information with student details
+    and the simulated university registry.
 
-    This function provides supporting evidence only.
-    It does not approve or verify the student.
+    OCR corrections are used only for comparison.
+    Original extracted data is preserved.
+    Admin approval is always required.
     """
 
     extracted_name = extracted_data.get("name")
@@ -209,12 +207,21 @@ def compare_id_card_with_registry(
             "reason": "Required information could not be extracted from the ID",
         }
 
-    # Normalize enrollment numbers.
     extracted_enrollment = extracted_enrollment.strip().upper()
     student_enrollment = student.enrollment_number.strip().upper()
 
-    # Enrollment number must match the student's submitted details.
-    enrollment_match = extracted_enrollment == student_enrollment
+    # Conservative OCR correction: O and 0 are commonly confused.
+    # Only use this for comparison, never overwrite original OCR data.
+    def normalize_ocr_number(value: str) -> str:
+        return value.replace("O", "0")
+
+    normalized_extracted = normalize_ocr_number(extracted_enrollment)
+    normalized_student = normalize_ocr_number(student_enrollment)
+
+    enrollment_match = (
+        extracted_enrollment == student_enrollment
+        or normalized_extracted == normalized_student
+    )
 
     if not enrollment_match:
         return {
@@ -225,13 +232,13 @@ def compare_id_card_with_registry(
             "reason": "OCR enrollment number does not match student profile",
         }
 
-    # Find the record belonging to this student's university.
+    # Look up the registry using the student's registered enrollment number.
     registry_record = db.scalar(
-    select(StudentRegistryRecord).where(
-        StudentRegistryRecord.university_id == student.university_id,
-        func.upper(StudentRegistryRecord.enrollment_number) == student_enrollment,
+        select(StudentRegistryRecord).where(
+            StudentRegistryRecord.university_id == student.university_id,
+            func.upper(StudentRegistryRecord.enrollment_number) == student_enrollment,
+        )
     )
-)
 
     if registry_record is None:
         return {
@@ -242,7 +249,7 @@ def compare_id_card_with_registry(
             "reason": "No matching university registry record found",
         }
 
-    # Compare names while allowing minor OCR spelling errors.
+    # Compare extracted name against university registry.
     name_score = fuzz.ratio(
         extracted_name.strip().casefold(),
         registry_record.full_name.strip().casefold(),
@@ -253,5 +260,10 @@ def compare_id_card_with_registry(
         "enrollment_match": True,
         "name_match_score": round(name_score, 2),
         "decision": "under_review",
-        "reason": "Registry comparison completed; admin review required",
+        "reason": (
+            "Enrollment matched after OCR character normalization; "
+            "admin review required"
+            if extracted_enrollment != student_enrollment
+            else "Registry comparison completed; admin review required"
+        ),
     }

@@ -19,6 +19,10 @@ from sqlalchemy import select
 from app.database.connection import engine
 from app.models.user import User
 from app.models.university import University
+from app.services.id_card_verification import (
+    extract_id_card_text,
+    extract_id_card_fields,
+)
 
 def create_test_image(image_format="JPEG"):
     image = Image.new("RGB", (400, 250), color="white")
@@ -213,3 +217,59 @@ def registry_student(db):
     db.flush()
 
     return student
+
+def test_extract_id_card_text(tmp_path):
+    image_path = tmp_path / "college_id.jpg"
+
+    image = Image.new("RGB", (1600, 500), color="white")
+    from PIL import ImageDraw, ImageFont
+
+    draw = ImageDraw.Draw(image)
+
+    font = ImageFont.truetype(
+        "C:/Windows/Fonts/arial.ttf",
+        65,
+    )
+
+    draw.text((80, 80), "Name: Rahul Sharma", fill="black", font=font)
+    draw.text(
+        (80, 220),
+        "Enrollment No: 2026CS123",
+        fill="black",
+        font=font,
+    )
+
+    image.save(image_path, quality=100)
+
+    extracted_text = extract_id_card_text(str(image_path))
+
+    print("OCR extracted text:", extracted_text)
+
+    assert "Rahul" in extracted_text
+    assert "2026CS123" in extracted_text
+
+def test_extract_id_card_fields():
+    raw_text = """
+    ABC University
+    Name: Rahul Sharma
+    Enrollment No: 2026CS123
+    """
+
+    result = extract_id_card_fields(raw_text)
+
+    assert result["name"] == "Rahul Sharma"
+    assert result["enrollment_number"] == "2026CS123"
+
+
+def test_extract_id_card_fields_does_not_confuse_identity_with_student_id():
+    raw_text = """
+    Student Identity Card
+    Name: Rahul Sharma
+    Enrollment No.: TEST2026CSOO1
+    Program: B.Tech Computer Science
+    """
+
+    result = extract_id_card_fields(raw_text)
+
+    assert result["name"] == "Rahul Sharma"
+    assert result["enrollment_number"] == "TEST2026CSOO1"
