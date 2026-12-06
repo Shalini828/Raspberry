@@ -91,3 +91,13 @@ class StudentStatusResponse(BaseModel):
     valid_until: datetime | None = None
     attempts_used: int
     attempts_remaining: int
+
+class EmailOtpRequestResponse(BaseModel):
+    message: str
+    sent_to: str                   # masked, e.g. a*****@gbu.ac.in
+    expires_in_seconds: int
+    dev_otp: str | None = None     # ONLY filled when EMAIL_DEBUG=True
+
+
+class EmailOtpConfirmRequest(BaseModel):
+    otp: str = Field(pattern=r"^\d{6}$", description="6-digit code from the email")

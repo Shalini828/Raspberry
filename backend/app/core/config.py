@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads/id_cards"
     MAX_UPLOAD_MB: int = 5
     EMAIL_DEBUG: bool = True   # prototype: return the OTP in the response instead of emailing it
-
+    OTP_RESEND_COOLDOWN_SECONDS: int = 60
     # --- Frontend ---
     CORS_ORIGINS: list[str] = ["http://localhost:5173"]
 
