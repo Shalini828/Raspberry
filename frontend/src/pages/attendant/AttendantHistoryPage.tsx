@@ -17,7 +17,7 @@ export const AttendantHistoryPage: React.FC = () => {
 
   const collected = orders.filter(
     (o) => o.pantryId === activePantryId && o.collectionStatus === 'collected'
-  );
+  ).sort((a, b) => new Date(b.collectedAt || b.createdAt).getTime() - new Date(a.collectedAt || a.createdAt).getTime());
   const visibleOrders = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return collected;
@@ -39,7 +39,8 @@ export const AttendantHistoryPage: React.FC = () => {
       {collected.length > 0 && (
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <input aria-label="Search collection history" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search receipt, order, or student" className="w-full rounded-2xl border border-surface-border bg-white py-3 pl-11 pr-4 text-sm shadow-soft placeholder:text-ink-muted focus:border-brand-orange-strong focus:outline-none focus:ring-2 focus:ring-brand-orange/20" />
+          <input aria-label="Search collection history" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search receipt, order, or student" className="w-full rounded-2xl border border-surface-border bg-white py-3 pl-11 pr-20 text-sm shadow-soft placeholder:text-ink-muted focus:border-brand-orange-strong focus:outline-none focus:ring-2 focus:ring-brand-orange/20" />
+          {search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-1/2 min-h-11 -translate-y-1/2 rounded-control px-2 text-sm font-semibold text-brand-orange-hover focus-visible:outline-none">Clear</button>}
         </div>
       )}
       {collected.length === 0 ? (
@@ -52,7 +53,8 @@ export const AttendantHistoryPage: React.FC = () => {
         <EmptyState icon={<History className="h-7 w-7" />} title="No matching collections" description="Try a different receipt code, order ID, or student name." />
       ) : (
         <>
-        <div className="space-y-3 md:hidden">
+        <p className="text-xs text-ink-secondary" role="status">Showing {visibleOrders.length} of {collected.length} completed collections.</p>
+        <div className="space-y-3 lg:hidden">
           {visibleOrders.map((order) => (
             <Card key={order.id} className="space-y-3 p-4">
               <div className="flex items-start justify-between gap-3">
@@ -66,7 +68,7 @@ export const AttendantHistoryPage: React.FC = () => {
                 <span className="font-semibold text-ink-primary">{order.studentName}</span>
                 <span className="font-bold text-ink-primary">{formatINR(order.totalAmount)}</span>
               </div>
-              <p className="text-xs text-ink-secondary">{order.items.map((i) => `${i.quantity}Ã— ${i.name}`).join(', ')}</p>
+              <p className="text-xs text-ink-secondary">{order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}</p>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3 text-[11px] text-ink-muted">
                 <span>{formatDateTime(order.collectedAt || order.createdAt)}</span>
                 <span>By {order.collectedBy || 'Attendant'}</span>
@@ -74,7 +76,7 @@ export const AttendantHistoryPage: React.FC = () => {
             </Card>
           ))}
         </div>
-        <Card padding="none" className="hidden overflow-hidden md:block">
+        <Card padding="none" className="hidden overflow-hidden lg:block">
           <div className="overflow-x-auto">
             <table className="data-table">
               <thead>
@@ -84,6 +86,7 @@ export const AttendantHistoryPage: React.FC = () => {
                   <th scope="col">Items</th>
                   <th scope="col">Amount</th>
                   <th scope="col">Collected At</th>
+                  <th scope="col">Status</th>
                   <th scope="col">Verified By</th>
                 </tr>
               </thead>
@@ -109,6 +112,7 @@ export const AttendantHistoryPage: React.FC = () => {
                     <td className="text-xs text-ink-secondary">
                       {formatDateTime(order.collectedAt || order.createdAt)}
                     </td>
+                    <td><Badge variant="success"><CheckCircle2 className="h-3 w-3" /> Collected</Badge></td>
                     <td>
                       <Badge variant="success">
                         <CheckCircle2 className="h-3 w-3" /> {order.collectedBy || 'Attendant'}

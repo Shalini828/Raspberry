@@ -15,7 +15,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
-import { formatINR } from '@/utils/format';
+import { formatINR, isProductExpired } from '@/utils/format';
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
@@ -35,6 +35,11 @@ export const CartPage: React.FC = () => {
 
   const pantryId = cart[0]?.pantryId;
   const pantry = pantries.find((p) => p.id === pantryId);
+  const unavailableItems = cart.filter((cartItem) => {
+    const product = products.find((candidate) => candidate.id === cartItem.productId);
+    const stock = inventory.find((row) => row.pantryId === cartItem.pantryId && row.productId === cartItem.productId);
+    return !product?.isActive || !stock || stock.availableQty < cartItem.quantity || isProductExpired(stock.expiryDate);
+  });
 
   const totals = useMemo(
     () => orderService.calculateCartTotals(cart, products, offers, appliedPromoCode),
@@ -86,23 +91,23 @@ export const CartPage: React.FC = () => {
             const maxStock = inv?.availableQty ?? 0;
 
             return (
-              <Card key={item.productId} className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
+              <Card key={item.productId} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3 p-3 sm:flex sm:items-center sm:gap-4 sm:p-4">
                 <img
                   src={item.imageUrl}
                   alt={item.name}
-                  className="h-20 w-20 shrink-0 rounded-xl bg-surface-subtle object-contain p-1"
+                  className="h-14 w-14 shrink-0 rounded-xl bg-surface-subtle object-contain p-1 sm:h-20 sm:w-20"
                 />
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-bold text-ink-primary">{item.name}</h3>
-                  <p className="text-xs text-ink-muted">
+                <div className="min-w-0 sm:flex-1">
+                  <h3 className="line-clamp-2 text-sm font-bold text-ink-primary">{item.name}</h3>
+                  <p className="text-xs text-ink-secondary">
                     {item.unit} • {formatINR(item.unitPrice)} each
                   </p>
-                  <p className="mt-1 text-[11px] font-medium text-ink-muted">
+                  <p className="mt-1 text-xs font-medium text-ink-muted">
                     GST {item.taxRatePercent}% • {maxStock} available in pantry
                   </p>
                 </div>
 
-                <div className="flex flex-col items-end gap-2">
+                <div className="col-span-2 flex items-center justify-between gap-2 sm:flex-col sm:items-end">
                   <div className="flex items-center gap-2">
                     <div className="inline-flex items-center rounded-xl border border-surface-border bg-surface-subtle">
                       <button
@@ -160,6 +165,8 @@ export const CartPage: React.FC = () => {
 
             <div className="flex gap-2">
               <input
+                id="promo-code"
+                aria-label="Student promo code"
                 type="text"
                 placeholder="Enter promo e.g. HOSTEL15"
                 value={promoInput}
@@ -172,7 +179,7 @@ export const CartPage: React.FC = () => {
             </div>
 
             {totals.promoError && (
-              <p className="text-xs font-medium text-status-danger">{totals.promoError}</p>
+              <p role="alert" className="text-sm font-medium text-status-danger">{totals.promoError}</p>
             )}
             {totals.appliedOffer && (
               <div className="flex items-center justify-between rounded-xl bg-status-success-bg px-3 py-2 text-xs font-semibold text-status-success">
@@ -248,9 +255,11 @@ export const CartPage: React.FC = () => {
               </span>
             </div>
 
+            {unavailableItems.length > 0 && <p role="alert" className="rounded-control bg-status-danger-bg p-3 text-sm text-status-danger">One or more items are no longer available in the requested quantity. Update or remove them before checkout.</p>}
             <Button
               size="lg"
               className="mt-2 w-full"
+              disabled={unavailableItems.length > 0}
               onClick={() => navigate('/student/checkout')}
               rightIcon={<ArrowRight className="h-4 w-4" />}
             >

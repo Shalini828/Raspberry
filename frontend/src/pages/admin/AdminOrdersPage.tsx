@@ -1,17 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { Eye, Search } from 'lucide-react';
-import { Order } from '@/types';
+import { CollectionStatus, Order } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Modal } from '@/components/common/Modal';
+import { EmptyState } from '@/components/common/EmptyState';
 import { formatDateTime, formatINR } from '@/utils/format';
 
 export const AdminOrdersPage: React.FC = () => {
   const orders = useAppStore((s) => s.orders);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'ready_for_collection' | 'collected'>(
+  const [statusFilter, setStatusFilter] = useState<'all' | CollectionStatus>(
     'all'
   );
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -28,7 +29,7 @@ export const AdminOrdersPage: React.FC = () => {
         o.studentName.toLowerCase().includes(q) ||
         o.pantryName.toLowerCase().includes(q);
       return matchesStatus && matchesSearch;
-    });
+    }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [orders, search, statusFilter]);
 
   return (
@@ -45,6 +46,7 @@ export const AdminOrdersPage: React.FC = () => {
           <div className="relative flex-1 min-w-[220px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
+              aria-label="Search orders by order ID, receipt, student, or pantry"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -59,11 +61,13 @@ export const AdminOrdersPage: React.FC = () => {
                 { id: 'all', label: 'All Orders' },
                 { id: 'ready_for_collection', label: 'Ready for Collection' },
                 { id: 'collected', label: 'Collected' },
+                { id: 'cancelled', label: 'Cancelled' },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
+                aria-pressed={statusFilter === opt.id}
                 onClick={() => setStatusFilter(opt.id)}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                   statusFilter === opt.id
@@ -78,6 +82,8 @@ export const AdminOrdersPage: React.FC = () => {
         </div>
       </Card>
 
+      <p role="status" className="text-xs text-ink-secondary">Showing {filteredOrders.length} of {orders.length} orders.</p>
+      {filteredOrders.length === 0 ? <EmptyState title="No matching orders" description="Try another search or collection status filter." actionLabel="Clear filters" onAction={() => { setSearch(''); setStatusFilter('all'); }} /> : <>
       <div className="space-y-3 xl:hidden">
         {filteredOrders.map((order) => (
           <Card key={`mobile-${order.id}`} className="space-y-3 p-4">
@@ -91,8 +97,8 @@ export const AdminOrdersPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
               <div className="min-w-0"><p className="text-ink-muted">Student</p><p className="break-words font-semibold text-ink-primary">{order.studentName}</p></div>
               <div className="min-w-0"><p className="text-ink-muted">Pantry</p><p className="break-words font-semibold text-ink-primary">{order.pantryName}</p></div>
-              <div><p className="text-ink-muted">Payment</p><Badge variant="success">{order.paymentStatus.toUpperCase()}</Badge></div>
-              <div><p className="text-ink-muted">Collection</p><Badge variant={order.collectionStatus === 'collected' ? 'success' : 'orange'}>{order.collectionStatus === 'collected' ? 'Collected' : 'Ready'}</Badge></div>
+              <div><p className="text-ink-muted">Payment</p><Badge variant={order.paymentStatus === 'paid' ? 'success' : order.paymentStatus === 'pending' ? 'warning' : 'danger'}>{order.paymentStatus.toUpperCase()}</Badge></div>
+              <div><p className="text-ink-muted">Collection</p><Badge variant={order.collectionStatus === 'collected' ? 'success' : order.collectionStatus === 'cancelled' ? 'danger' : 'orange'}>{order.collectionStatus === 'collected' ? 'Collected' : order.collectionStatus === 'cancelled' ? 'Cancelled' : 'Ready for collection'}</Badge></div>
             </div>
             <div className="flex items-center justify-between border-t border-surface-border pt-2">
               <p className="text-xs text-ink-muted">{formatDateTime(order.createdAt)}</p>
@@ -135,15 +141,13 @@ export const AdminOrdersPage: React.FC = () => {
                     {formatINR(order.totalAmount)}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge variant="success">{order.paymentStatus.toUpperCase()}</Badge>
+                    <Badge variant={order.paymentStatus === 'paid' ? 'success' : order.paymentStatus === 'pending' ? 'warning' : 'danger'}>{order.paymentStatus.toUpperCase()}</Badge>
                   </td>
                   <td className="px-4 py-3">
                     <Badge
-                      variant={
-                        order.collectionStatus === 'collected' ? 'success' : 'orange'
-                      }
+                      variant={order.collectionStatus === 'collected' ? 'success' : order.collectionStatus === 'cancelled' ? 'danger' : 'orange'}
                     >
-                      {order.collectionStatus === 'collected' ? 'Collected' : 'Ready'}
+                      {order.collectionStatus === 'collected' ? 'Collected' : order.collectionStatus === 'cancelled' ? 'Cancelled' : 'Ready for collection'}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-xs text-ink-muted">
@@ -165,6 +169,7 @@ export const AdminOrdersPage: React.FC = () => {
           </table>
         </div>
       </Card>
+      </>}
 
       <Modal
         isOpen={Boolean(selectedOrder)}
@@ -182,13 +187,9 @@ export const AdminOrdersPage: React.FC = () => {
               <Badge variant="neutral">Receipt: {selectedOrder.receiptCode}</Badge>
               <Badge variant="success">Payment: {selectedOrder.paymentStatus}</Badge>
               <Badge
-                variant={
-                  selectedOrder.collectionStatus === 'collected' ? 'success' : 'orange'
-                }
+                  variant={selectedOrder.collectionStatus === 'collected' ? 'success' : selectedOrder.collectionStatus === 'cancelled' ? 'danger' : 'orange'}
               >
-                {selectedOrder.collectionStatus === 'collected'
-                  ? 'Collected'
-                  : 'Ready for Collection'}
+                {selectedOrder.collectionStatus === 'collected' ? 'Collected' : selectedOrder.collectionStatus === 'cancelled' ? 'Cancelled' : 'Ready for Collection'}
               </Badge>
             </div>
 

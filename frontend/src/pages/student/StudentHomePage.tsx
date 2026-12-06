@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BadgePercent,
   Building2,
+  Clock3,
   QrCode,
+  ReceiptText,
   Sparkles,
 } from 'lucide-react';
 import { UNIVERSITIES } from '@/data/mockData';
@@ -13,8 +15,10 @@ import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { EmptyState } from '@/components/common/EmptyState';
 import { PantryCard } from '@/components/student/PantryCard';
 import { ProductCard } from '@/components/student/ProductCard';
+import { formatINR } from '@/utils/format';
 
 export const StudentHomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -27,9 +31,11 @@ export const StudentHomePage: React.FC = () => {
   const selectedPantryId = useAppStore((s) => s.selectedPantryId);
   const selectPantry = useAppStore((s) => s.selectPantry);
   const cart = useAppStore((s) => s.cart);
+  const orders = useAppStore((s) => s.orders);
   const addToCart = useAppStore((s) => s.addToCart);
   const updateCartQuantity = useAppStore((s) => s.updateCartQuantity);
   const setPromoCode = useAppStore((s) => s.setPromoCode);
+  const [interactionMessage, setInteractionMessage] = useState<string | null>(null);
 
   const student = students.find((s) => s.id === currentStudentId);
   const university = UNIVERSITIES.find((u) => u.id === student?.universityId);
@@ -44,9 +50,13 @@ export const StudentHomePage: React.FC = () => {
     universityPantries.find((p) => p.status === 'open') ||
     universityPantries[0];
 
-  const catalogue = activePantry
+  const catalogue = activePantry?.status === 'open'
     ? pantryService.buildPantryCatalogue(activePantry.id, products, inventory)
     : [];
+
+  const nextPickup = orders
+    .filter((order) => order.studentId === currentStudentId && order.collectionStatus === 'ready_for_collection')
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
 
   const recommendedBundles = catalogue.filter((c) => c.product.isBundle).slice(0, 4);
   const featuredProducts = catalogue
@@ -59,7 +69,7 @@ export const StudentHomePage: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Personalized Welcome Banner */}
-      <section className="rounded-3xl border border-surface-border bg-white p-4 shadow-soft sm:p-8">
+      <section className="rounded-card border border-surface-border bg-white p-5 shadow-soft sm:p-7">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -98,19 +108,66 @@ export const StudentHomePage: React.FC = () => {
         </div>
       </section>
 
+      {nextPickup && (
+        <section aria-labelledby="next-pickup-title" className="rounded-card border border-status-info/25 bg-status-info-bg/50 p-4 sm:p-5">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-control bg-white text-status-info">
+                <ReceiptText className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 id="next-pickup-title" className="text-base font-bold text-ink-primary">Ready for pickup</h2>
+                  <Badge variant="info">{nextPickup.receiptCode}</Badge>
+                </div>
+                <p className="mt-1 truncate text-sm font-semibold text-ink-primary">{nextPickup.pantryName}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-secondary">
+                  <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {nextPickup.items.length} {nextPickup.items.length === 1 ? 'item' : 'items'} · {formatINR(nextPickup.totalAmount)}
+                </p>
+              </div>
+            </div>
+            <Button size="md" className="w-full sm:w-auto" onClick={() => navigate(`/student/orders/${nextPickup.id}`)} rightIcon={<ArrowRight className="h-4 w-4" />}>
+              Open pickup receipt
+            </Button>
+          </div>
+        </section>
+      )}
+
       {/* Nearby Campus Pantries */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-extrabold text-ink-primary sm:text-xl">
-              Nearby Campus Pantries ({university?.shortName})
+              Choose Your Campus Pantry
             </h2>
             <p className="text-xs text-ink-muted">
-              Only pantries inside your verified university are shown
+              Compare location, opening hours and availability at {university?.shortName}.
             </p>
           </div>
         </div>
 
+        {cart.length > 0 && (
+          <p className="rounded-control bg-surface-subtle px-3 py-2 text-xs text-ink-secondary">
+            Switching to a different pantry clears items from your current basket.
+          </p>
+        )}
+
+        {interactionMessage && (
+          <p role="status" className="rounded-control border border-status-warning/30 bg-status-warning-bg px-3 py-2 text-sm text-status-warning">
+            {interactionMessage}
+          </p>
+        )}
+
+        {universityPantries.length === 0 ? (
+          <EmptyState
+            icon={<Building2 className="h-7 w-7" />}
+            title="No pantries listed for this campus yet"
+            description="Scan a pantry QR code when you are at a participating campus counter."
+            actionLabel="Scan Pantry QR"
+            onAction={() => navigate('/student/scan')}
+          />
+        ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {universityPantries.map((pantry) => (
             <PantryCard
@@ -118,12 +175,14 @@ export const StudentHomePage: React.FC = () => {
               pantry={pantry}
               isSelected={activePantry?.id === pantry.id}
               onSelect={(selected) => {
+                setInteractionMessage(null);
                 selectPantry(selected.id);
                 navigate('/student/pantry');
               }}
             />
           ))}
         </div>
+        )}
       </section>
 
       {/* Student-Exclusive Offers */}
@@ -195,8 +254,14 @@ export const StudentHomePage: React.FC = () => {
                 key={entry.product.id}
                 entry={entry}
                 cartQty={getCartQty(entry.product.id)}
-                onAdd={() => addToCart(entry.product.id, activePantry.id)}
-                onUpdateQty={(q) => updateCartQuantity(entry.product.id, q)}
+                onAdd={() => {
+                  const result = addToCart(entry.product.id, activePantry.id);
+                  if (!result.ok) setInteractionMessage(result.message || 'This item could not be added.');
+                }}
+                onUpdateQty={(q) => {
+                  const result = updateCartQuantity(entry.product.id, q);
+                  if (!result.ok) setInteractionMessage(result.message || 'Quantity could not be updated.');
+                }}
               />
             ))}
           </div>
@@ -224,8 +289,14 @@ export const StudentHomePage: React.FC = () => {
                 key={entry.product.id}
                 entry={entry}
                 cartQty={getCartQty(entry.product.id)}
-                onAdd={() => addToCart(entry.product.id, activePantry.id)}
-                onUpdateQty={(q) => updateCartQuantity(entry.product.id, q)}
+                onAdd={() => {
+                  const result = addToCart(entry.product.id, activePantry.id);
+                  if (!result.ok) setInteractionMessage(result.message || 'This item could not be added.');
+                }}
+                onUpdateQty={(q) => {
+                  const result = updateCartQuantity(entry.product.id, q);
+                  if (!result.ok) setInteractionMessage(result.message || 'Quantity could not be updated.');
+                }}
               />
             ))}
           </div>

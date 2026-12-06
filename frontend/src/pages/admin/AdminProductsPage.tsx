@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { Edit2, Plus, Power, Search, Trash2 } from 'lucide-react';
 import { Product } from '@/types';
+import { PRODUCT_CATEGORIES, ProductCategory } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { EmptyState } from '@/components/common/EmptyState';
 import { ProductFormModal } from '@/components/admin/ProductFormModal';
 import { formatINR } from '@/utils/format';
 
 export const AdminProductsPage: React.FC = () => {
   const products = useAppStore((s) => s.products);
+  const inventory = useAppStore((s) => s.inventory);
   const addProduct = useAppStore((s) => s.addProduct);
   const updateProduct = useAppStore((s) => s.updateProduct);
   const deleteProduct = useAppStore((s) => s.deleteProduct);
@@ -17,13 +20,30 @@ export const AdminProductsPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ProductCategory>('all');
+  const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'active' | 'inactive' | 'out_of_stock'>('all');
+
+  const getAvailableQty = (productId: string) => inventory
+    .filter((row) => row.productId === productId)
+    .reduce((sum, row) => sum + row.availableQty, 0);
+
+  const handleDelete = (product: Product) => {
+    if (window.confirm(`Delete ${product.name} and its inventory records? This cannot be undone.`)) {
+      deleteProduct(product.id);
+    }
+  };
 
   const filtered = products.filter(
     (p) =>
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.category.toLowerCase().includes(search.toLowerCase()) ||
       p.sku.toLowerCase().includes(search.toLowerCase())
-  );
+  ).filter((p) => (categoryFilter === 'all' || p.category === categoryFilter) && (
+    availabilityFilter === 'all' ||
+    (availabilityFilter === 'active' && p.isActive) ||
+    (availabilityFilter === 'inactive' && !p.isActive) ||
+    (availabilityFilter === 'out_of_stock' && p.isActive && getAvailableQty(p.id) === 0)
+  ));
 
   return (
     <div className="space-y-6">
@@ -45,9 +65,11 @@ export const AdminProductsPage: React.FC = () => {
         </Button>
       </div>
 
-      <div className="relative max-w-md">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="relative sm:col-span-2">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
         <input
+          aria-label="Search products by name, category, or SKU"
           type="text"
           placeholder="Search products by name, category, or SKU..."
           value={search}
@@ -55,7 +77,17 @@ export const AdminProductsPage: React.FC = () => {
           className="w-full rounded-xl border border-surface-border bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-orange-strong focus:outline-none"
         />
       </div>
+      <select aria-label="Filter products by category" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value as 'all' | ProductCategory)} className="min-h-11 rounded-control border border-surface-border bg-white px-3 text-sm text-ink-primary focus:border-brand-orange-strong focus:outline-none focus:ring-2 focus:ring-brand-orange/20">
+        <option value="all">All categories</option>
+        {PRODUCT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+      </select>
+      <select aria-label="Filter products by availability" value={availabilityFilter} onChange={(e) => setAvailabilityFilter(e.target.value as typeof availabilityFilter)} className="min-h-11 rounded-control border border-surface-border bg-white px-3 text-sm text-ink-primary focus:border-brand-orange-strong focus:outline-none focus:ring-2 focus:ring-brand-orange/20">
+        <option value="all">All availability</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="out_of_stock">Out of stock</option>
+      </select>
+      </div>
+      <p role="status" className="text-xs text-ink-secondary">Showing {filtered.length} of {products.length} products.</p>
 
+      {filtered.length === 0 ? <EmptyState title="No matching products" description="Try another search term or reset the catalogue filters." actionLabel="Reset filters" onAction={() => { setSearch(''); setCategoryFilter('all'); setAvailabilityFilter('all'); }} /> : <>
       <div className="space-y-3 xl:hidden">
         {filtered.map((product) => (
           <Card key={`mobile-${product.id}`} className="flex items-start gap-3 p-4">
@@ -66,7 +98,7 @@ export const AdminProductsPage: React.FC = () => {
                   <p className="break-words font-bold text-ink-primary">{product.name}</p>
                   <p className="text-xs text-ink-muted">{product.brand} · {product.unit}</p>
                 </div>
-                <Badge variant={product.isActive ? 'success' : 'neutral'}>{product.isActive ? 'Active' : 'Inactive'}</Badge>
+                <div className="flex flex-col items-end gap-1"><Badge variant={!product.isActive ? 'neutral' : getAvailableQty(product.id) === 0 ? 'danger' : 'success'}>{!product.isActive ? 'Inactive' : getAvailableQty(product.id) === 0 ? 'Out of stock' : 'Active'}</Badge>{product.isActive && <span className="text-[11px] text-ink-muted">{getAvailableQty(product.id)} across pantries</span>}</div>
               </div>
               <p className="mt-1 break-all font-mono text-xs text-ink-secondary">{product.sku} · {product.category}</p>
               <div className="mt-2 flex items-center justify-between gap-2">
@@ -74,7 +106,7 @@ export const AdminProductsPage: React.FC = () => {
                 <div className="flex shrink-0 items-center gap-1">
                   <Button size="sm" variant="outline" aria-label={`Edit ${product.name}`} onClick={() => { setEditing(product); setModalOpen(true); }}><Edit2 className="h-4 w-4" /></Button>
                   <Button size="sm" variant="ghost" aria-label={product.isActive ? `Hide ${product.name}` : `Show ${product.name}`} onClick={() => updateProduct(product.id, { isActive: !product.isActive })}><Power className="h-4 w-4" /></Button>
-                  <button type="button" aria-label={`Delete ${product.name}`} onClick={() => deleteProduct(product.id)} className="touch-target rounded-lg text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" aria-label={`Delete ${product.name}`} onClick={() => handleDelete(product)} className="touch-target rounded-lg text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
             </div>
@@ -127,8 +159,8 @@ export const AdminProductsPage: React.FC = () => {
                     {formatINR(product.sellingPrice)}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge variant={product.isActive ? 'success' : 'neutral'}>
-                      {product.isActive ? 'Active' : 'Inactive'}
+                    <Badge variant={!product.isActive ? 'neutral' : getAvailableQty(product.id) === 0 ? 'danger' : 'success'}>
+                      {!product.isActive ? 'Inactive' : getAvailableQty(product.id) === 0 ? 'Out of stock' : `Active · ${getAvailableQty(product.id)} available`}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -158,7 +190,7 @@ export const AdminProductsPage: React.FC = () => {
                       <button
                         type="button"
                         aria-label={`Delete ${product.name}`}
-                        onClick={() => deleteProduct(product.id)}
+                        onClick={() => handleDelete(product)}
                         className="rounded-lg p-1.5 text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -171,6 +203,7 @@ export const AdminProductsPage: React.FC = () => {
           </table>
         </div>
       </Card>
+      </>}
 
       <ProductFormModal
         isOpen={modalOpen}

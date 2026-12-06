@@ -144,7 +144,7 @@ export const VerificationPage: React.FC = () => {
         )}
 
         {statusMessage && (
-          <p className="mt-3 rounded-xl bg-brand-orange-light px-3.5 py-2 text-xs font-semibold text-brand-orange-hover">
+          <p role="status" aria-live="polite" className="mt-3 rounded-xl bg-brand-orange-light px-3.5 py-2 text-xs font-semibold text-brand-orange-hover">
             {statusMessage}
           </p>
         )}
