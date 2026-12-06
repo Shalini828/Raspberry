@@ -184,7 +184,7 @@ export const AuthPage: React.FC = () => {
                 </div>
 
                 {authError && (
-                  <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-status-danger-bg p-3 text-xs font-medium text-status-danger">
+                  <div role="alert" aria-live="assertive" className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-status-danger-bg p-3 text-xs font-medium text-status-danger">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{authError}</span>
                   </div>

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Package, Plus, Power, Tag, Trash2 } from 'lucide-react';
+import { Edit2, Package, Plus, Power, Tag, Trash2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { EmptyState } from '@/components/common/EmptyState';
 import { OfferFormModal } from '@/components/admin/OfferFormModal';
 import { ProductFormModal } from '@/components/admin/ProductFormModal';
 import { Product } from '@/types';
@@ -19,8 +20,10 @@ export const AdminOffersPage: React.FC = () => {
   const updateProduct = useAppStore((s) => s.updateProduct);
 
   const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [editingOffer, setEditingOffer] = useState<(typeof offers)[number] | null>(null);
   const [bundleModalOpen, setBundleModalOpen] = useState(false);
   const [editingBundle, setEditingBundle] = useState<Product | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const bundles = products.filter((p) => p.isBundle || p.category === 'Student bundles');
 
@@ -37,13 +40,19 @@ export const AdminOffersPage: React.FC = () => {
               Create student-exclusive promo codes applied at Campus Pantry checkout
             </p>
           </div>
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOfferModalOpen(true)}>
+          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => { setEditingOffer(null); setOfferModalOpen(true); }}>
             Create Promo Offer
           </Button>
         </div>
 
+        {actionMessage && <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">{actionMessage}</p>}
         <div className="grid gap-4 md:grid-cols-3">
-          {offers.map((offer) => (
+          {offers.length === 0 ? <EmptyState title="No promotional offers yet" description="Create a student offer to make it available in the campus pantry experience." actionLabel="Create promo offer" onAction={() => { setEditingOffer(null); setOfferModalOpen(true); }} /> : offers.map((offer) => {
+            const expired = new Date(offer.validUntil + 'T23:59:59').getTime() < Date.now();
+            const discountLabel = offer.discountType === 'flat'
+              ? formatINR(offer.discountValue) + ' off'
+              : String(offer.discountValue) + '% off' + (offer.maxDiscount ? ' up to ' + formatINR(offer.maxDiscount) : '');
+            return (
             <Card key={offer.id} className="flex flex-col justify-between p-5">
               <div>
                 <div className="flex items-center justify-between">
@@ -51,37 +60,40 @@ export const AdminOffersPage: React.FC = () => {
                     <Tag className="h-3.5 w-3.5" />
                     {offer.code}
                   </span>
-                  <Badge variant={offer.isActive ? 'success' : 'neutral'}>
-                    {offer.isActive ? 'Active' : 'Paused'}
+                  <Badge variant={expired ? 'danger' : offer.isActive ? 'success' : 'neutral'}>
+                    {expired ? 'Expired' : offer.isActive ? 'Active' : 'Paused'}
                   </Badge>
                 </div>
                 <h3 className="mt-3 text-base font-bold text-ink-primary">{offer.title}</h3>
                 <p className="mt-1 text-xs text-ink-secondary">{offer.description}</p>
+                <p className="mt-2 text-sm font-bold text-ink-primary">{discountLabel}</p>
                 <p className="mt-2 text-[11px] font-medium text-ink-muted">
                   Min Order: ₹{offer.minOrderAmount} • Valid until {offer.validUntil}
                 </p>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-surface-border pt-3">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3">
+                <Button size="sm" variant="outline" leftIcon={<Edit2 className="h-3.5 w-3.5" />} onClick={() => { setEditingOffer(offer); setOfferModalOpen(true); }}>Edit</Button>
                 <Button
                   size="sm"
                   variant="outline"
                   leftIcon={<Power className="h-3.5 w-3.5" />}
-                  onClick={() => updateOffer(offer.id, { isActive: !offer.isActive })}
+                  onClick={() => { updateOffer(offer.id, { isActive: !offer.isActive }); setActionMessage(offer.code + (offer.isActive ? ' paused.' : ' activated.')); }}
                 >
                   {offer.isActive ? 'Pause' : 'Activate'}
                 </Button>
                 <button
                   type="button"
                   aria-label={`Delete ${offer.code}`}
-                  onClick={() => deleteOffer(offer.id)}
+                  onClick={() => { if (window.confirm('Delete promo code ' + offer.code + '? This cannot be undone.')) { deleteOffer(offer.id); setActionMessage(offer.code + ' deleted.'); } }}
                   className="rounded-lg p-1.5 text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             </Card>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -107,7 +119,7 @@ export const AdminOffersPage: React.FC = () => {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {bundles.map((bundle) => (
+          {bundles.length === 0 ? <EmptyState title="No student bundles yet" description="Add a product bundle to curate a discounted campus combo." actionLabel="Add New Bundle" onAction={() => { setEditingBundle(null); setBundleModalOpen(true); }} /> : bundles.map((bundle) => (
             <Card key={bundle.id} className="flex flex-col justify-between p-4">
               <div>
                 <img
@@ -148,7 +160,11 @@ export const AdminOffersPage: React.FC = () => {
       <OfferFormModal
         isOpen={offerModalOpen}
         onClose={() => setOfferModalOpen(false)}
-        onSave={addOffer}
+        editingOffer={editingOffer}
+        onSave={(data) => {
+          if (editingOffer) { updateOffer(editingOffer.id, data); setActionMessage(data.code + ' updated.'); }
+          else { addOffer(data); setActionMessage(data.code + ' created.'); }
+        }}
       />
 
       <ProductFormModal

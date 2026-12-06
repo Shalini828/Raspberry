@@ -37,6 +37,7 @@ export const PantryCataloguePage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
+  const [availableOnly, setAvailableOnly] = useState(false);
   const [actionAlert, setActionAlert] = useState<string | null>(null);
 
   const student = students.find((s) => s.id === currentStudentId);
@@ -56,16 +57,18 @@ export const PantryCataloguePage: React.FC = () => {
 
   const filteredCatalogue = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return catalogue.filter(({ product }) => {
+    return catalogue.filter((entry) => {
+      const { product } = entry;
       const matchesCat = selectedCategory === 'All' || product.category === selectedCategory;
       const matchesSearch =
         !q ||
         product.name.toLowerCase().includes(q) ||
         product.brand.toLowerCase().includes(q) ||
         product.description.toLowerCase().includes(q);
-      return matchesCat && matchesSearch;
+      const matchesAvailability = !availableOnly || entry.purchasable;
+      return matchesCat && matchesSearch && matchesAvailability;
     });
-  }, [catalogue, searchQuery, selectedCategory]);
+  }, [catalogue, searchQuery, selectedCategory, availableOnly, inventory, activePantry]);
 
   const cartTotals = useMemo(
     () => orderService.calculateCartTotals(cart, products, offers, appliedPromoCode),
@@ -161,12 +164,16 @@ export const PantryCataloguePage: React.FC = () => {
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
+            aria-label="Search pantry products"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search Maggi, Red Bull, Dairy Milk, Exam Survival Kit..."
-            className="w-full rounded-2xl border border-surface-border bg-white py-3 pl-11 pr-4 text-sm text-ink-primary shadow-soft placeholder:text-ink-muted focus:border-brand-orange-strong focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
+            className="w-full rounded-2xl border border-surface-border bg-white py-3 pl-11 pr-16 text-sm text-ink-primary shadow-soft placeholder:text-ink-muted focus:border-brand-orange-strong focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
           />
+          {(searchQuery || selectedCategory !== 'All' || availableOnly) && (
+            <button type="button" onClick={() => { setSearchQuery(''); setSelectedCategory('All'); setAvailableOnly(false); }} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-control px-2 py-1 text-xs font-semibold text-brand-orange-hover hover:bg-surface-subtle">Clear</button>
+          )}
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
@@ -176,6 +183,7 @@ export const PantryCataloguePage: React.FC = () => {
               <button
                 key={cat}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedCategory(cat)}
                 className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
@@ -188,6 +196,10 @@ export const PantryCataloguePage: React.FC = () => {
             );
           })}
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-secondary">
+          <span role="status" aria-live="polite">{filteredCatalogue.length} {filteredCatalogue.length === 1 ? 'product' : 'products'}</span>
+          <button type="button" aria-pressed={availableOnly} onClick={() => setAvailableOnly((value) => !value)} className={`min-h-11 rounded-control border px-3 text-sm font-semibold ${availableOnly ? 'border-brand-orange-strong bg-brand-orange-light text-ink-primary' : 'border-surface-border bg-white hover:bg-surface-subtle'}`}>Available now</button>
+        </div>
       </div>
 
       {/* Product Grid */}
@@ -199,6 +211,7 @@ export const PantryCataloguePage: React.FC = () => {
           onAction={() => {
             setSearchQuery('');
             setSelectedCategory('All');
+            setAvailableOnly(false);
           }}
         />
       ) : (

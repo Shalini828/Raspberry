@@ -6,6 +6,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/common/Modal';
 import { QrCodeView } from '@/components/common/QrCodeView';
 import { PantryFormModal } from '@/components/admin/PantryFormModal';
@@ -19,6 +20,7 @@ export const AdminPantriesPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editingPantry, setEditingPantry] = useState<Pantry | null>(null);
   const [qrModalPantry, setQrModalPantry] = useState<Pantry | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
@@ -39,10 +41,12 @@ export const AdminPantriesPage: React.FC = () => {
           Add Campus Pantry
         </Button>
       </div>
+      {actionMessage && <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">{actionMessage}</p>}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {pantries.map((pantry) => {
+        {pantries.length === 0 ? <EmptyState title="No campus pantries configured" description="Add a pantry to manage its counter location, operating hours and QR poster." actionLabel="Add Campus Pantry" onAction={() => { setEditingPantry(null); setFormOpen(true); }} /> : pantries.map((pantry) => {
           const uni = UNIVERSITIES.find((u) => u.id === pantry.universityId);
+          const hostel = uni?.hostels.find((item) => item.id === pantry.hostelId);
           return (
             <Card key={pantry.id} className="flex flex-col justify-between p-5">
               <div>
@@ -54,7 +58,7 @@ export const AdminPantriesPage: React.FC = () => {
                     <h3 className="mt-0.5 text-base font-extrabold text-ink-primary">
                       {pantry.name}
                     </h3>
-                    <p className="text-xs font-medium text-ink-muted">{uni?.name}</p>
+                  <p className="text-xs font-medium text-ink-muted">{uni?.name}{hostel ? ' · ' + hostel.name : ''}</p>
                   </div>
                   <Badge
                     variant={
@@ -107,9 +111,11 @@ export const AdminPantriesPage: React.FC = () => {
                   size="sm"
                   variant="ghost"
                   onClick={() =>
-                    updatePantry(pantry.id, {
-                      status: pantry.status === 'open' ? 'closed' : 'open',
-                    })
+                    {
+                      const nextStatus = pantry.status === 'open' ? 'closed' : 'open';
+                      updatePantry(pantry.id, { status: nextStatus });
+                      setActionMessage(pantry.name + (nextStatus === 'open' ? ' reopened.' : ' closed.'));
+                    }
                   }
                 >
                   {pantry.status === 'open' ? 'Close' : 'Reopen'}
@@ -117,7 +123,12 @@ export const AdminPantriesPage: React.FC = () => {
                 <button
                   type="button"
                   aria-label={`Delete ${pantry.name}`}
-                  onClick={() => deletePantry(pantry.id)}
+                  onClick={() => {
+                    if (window.confirm('Delete ' + pantry.name + '? Its inventory and active cart items will also be removed.')) {
+                      deletePantry(pantry.id);
+                      setActionMessage(pantry.name + ' deleted.');
+                    }
+                  }}
                   className="touch-target rounded-lg text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -135,8 +146,10 @@ export const AdminPantriesPage: React.FC = () => {
         onSave={(data) => {
           if (editingPantry) {
             updatePantry(editingPantry.id, data);
+            setActionMessage(data.name + ' updated.');
           } else {
             addPantry(data);
+            setActionMessage(data.name + ' created.');
           }
         }}
       />

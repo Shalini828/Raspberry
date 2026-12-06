@@ -5,6 +5,7 @@ import { AttendantLayout } from '@/layouts/AttendantLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 
 const LandingPage = lazy(() => import('@/pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 const AuthPage = lazy(() => import('@/pages/auth/AuthPage').then((m) => ({ default: m.AuthPage })));
@@ -144,7 +145,7 @@ export const App: React.FC = () => {
           <Route path="settings" element={<AdminSettingsPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
     </BrowserRouter>

@@ -50,6 +50,7 @@ export const AdminAnalyticsPage: React.FC = () => {
         <div className="inline-flex rounded-xl border border-surface-border bg-white p-1">
           <button
             type="button"
+            aria-pressed={granularity === 'daily'}
             onClick={() => setGranularity('daily')}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
               granularity === 'daily'
@@ -61,6 +62,7 @@ export const AdminAnalyticsPage: React.FC = () => {
           </button>
           <button
             type="button"
+            aria-pressed={granularity === 'monthly'}
             onClick={() => setGranularity('monthly')}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
               granularity === 'monthly'
@@ -73,9 +75,9 @@ export const AdminAnalyticsPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         {/* Sales Revenue Chart */}
-        <Card className="p-5">
+        <Card className="min-w-0 overflow-hidden p-5">
           <h3 className="text-base font-extrabold text-ink-primary">
             {granularity === 'daily' ? 'Daily Sales Revenue (₹)' : 'Monthly Sales Revenue (₹)'}
           </h3>
@@ -98,6 +100,7 @@ export const AdminAnalyticsPage: React.FC = () => {
                 <YAxis width={42} tick={{ fontSize: 10, fill: '#7A7A85' }} />
                 <Tooltip
                   formatter={(value: number) => [formatINR(value), 'Sales']}
+                  wrapperStyle={{ maxWidth: 'min(13rem, calc(100vw - 3rem))', whiteSpace: 'normal', overflowWrap: 'anywhere' }}
                 />
                 <Area
                   type="monotone"
@@ -112,7 +115,7 @@ export const AdminAnalyticsPage: React.FC = () => {
         </Card>
 
         {/* Transaction Trends */}
-        <Card className="p-5">
+        <Card className="min-w-0 overflow-hidden p-5">
           <h3 className="text-base font-extrabold text-ink-primary">
             Transaction Volume Trends
           </h3>
@@ -127,7 +130,7 @@ export const AdminAnalyticsPage: React.FC = () => {
                   minTickGap={8}
                 />
                 <YAxis width={42} tick={{ fontSize: 10, fill: '#7A7A85' }} />
-                <Tooltip />
+                <Tooltip wrapperStyle={{ maxWidth: 'min(13rem, calc(100vw - 3rem))', whiteSpace: 'normal', overflowWrap: 'anywhere' }} />
                 <Line
                   type="monotone"
                   dataKey="orders"
@@ -141,7 +144,7 @@ export const AdminAnalyticsPage: React.FC = () => {
         </Card>
 
         {/* Best-Selling Products */}
-        <Card className="p-5">
+        <Card className="min-w-0 overflow-hidden p-5">
           <h3 className="text-base font-extrabold text-ink-primary">
             Best-Selling Products & Bundles
           </h3>
@@ -157,7 +160,7 @@ export const AdminAnalyticsPage: React.FC = () => {
                   width={90}
                   tick={{ fontSize: 9, fill: '#1C1C1E' }}
                 />
-                <Tooltip />
+                <Tooltip wrapperStyle={{ maxWidth: 'min(13rem, calc(100vw - 3rem))', whiteSpace: 'normal', overflowWrap: 'anywhere' }} />
                 <Bar dataKey="units" fill="#FC8019" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -165,7 +168,7 @@ export const AdminAnalyticsPage: React.FC = () => {
         </Card>
 
         {/* Pantry-wise Performance */}
-        <Card className="p-5">
+        <Card className="min-w-0 overflow-hidden p-5">
           <h3 className="text-base font-extrabold text-ink-primary">
             Pantry-Wise Revenue Performance
           </h3>
@@ -176,7 +179,7 @@ export const AdminAnalyticsPage: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" stroke="#E8E3DC" />
                 <XAxis dataKey="name" interval={0} angle={-20} textAnchor="end" height={58} tick={{ fontSize: 9, fill: '#7A7A85' }} />
                 <YAxis width={42} tick={{ fontSize: 10, fill: '#7A7A85' }} />
-                <Tooltip formatter={(v: number) => [formatINR(v), 'Revenue']} />
+                <Tooltip formatter={(v: number) => [formatINR(v), 'Revenue']} wrapperStyle={{ maxWidth: 'min(13rem, calc(100vw - 3rem))', whiteSpace: 'normal', overflowWrap: 'anywhere' }} />
                 <Bar dataKey="revenue" fill="#1C1C1E" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
