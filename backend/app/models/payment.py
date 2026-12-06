@@ -10,7 +10,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-
 from app.database.base import Base
 
 
@@ -26,6 +25,7 @@ class Payment(Base):
             "status IN ('pending', 'success', 'failed', 'refunded')",
             name="ck_payment_status"
         ),
+        
     )
 
     payment_id = Column(
@@ -56,6 +56,7 @@ class Payment(Base):
         unique=True
     )
 
+    
     status = Column(
         String(30),
         nullable=False,
