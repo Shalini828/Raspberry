@@ -5,8 +5,14 @@ from app.core.config import settings
 from app.core.deps import expire_verification_if_due, get_current_student
 from app.database.connection import get_db
 from app.models.student import Student
-from app.schemas.student import StudentProfile, StudentStatusResponse
-
+from app.models.user import User
+from app.schemas.student import (
+    EmailOtpConfirmRequest,
+    EmailOtpRequestResponse,
+    StudentProfile,
+    StudentStatusResponse,
+)
+from app.services.email_verification import confirm_email_otp, mask_email, request_email_otp
 router = APIRouter(prefix="/students", tags=["Students"])
 
 
@@ -27,3 +33,28 @@ def verification_status(
         attempts_used=student.verification_attempts,
         attempts_remaining=max(0, settings.MAX_VERIFICATION_ATTEMPTS - student.verification_attempts),
     )
+@router.post("/verify/email/request", response_model=EmailOtpRequestResponse)
+def request_email_code(
+    student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    user: User = student.user
+    code = request_email_otp(db, user, student)
+
+    return EmailOtpRequestResponse(
+        message="Verification code sent",
+        sent_to=mask_email(user.email),
+        expires_in_seconds=settings.OTP_EXPIRE_MINUTES * 60,
+        dev_otp=code if settings.EMAIL_DEBUG else None,
+    )
+
+
+@router.post("/verify/email/confirm", response_model=StudentProfile)
+def confirm_email_code(
+    payload: EmailOtpConfirmRequest,
+    student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    confirm_email_otp(db, student.user, student, payload.otp)
+    db.refresh(student)
+    return StudentProfile.from_student(student)
