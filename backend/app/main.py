@@ -1,6 +1,6 @@
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.routers import auth, students, universities, payments
+from app.routers import auth, students, universities, payments, admin
 from fastapi import FastAPI 
 
 # Initialize FastAPI application
@@ -23,6 +23,7 @@ app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(universities.router, prefix=API_PREFIX)
 app.include_router(students.router, prefix=API_PREFIX)
 app.include_router(payments.router, prefix=API_PREFIX)
+app.include_router(admin.router, prefix="/api/v1")
 # Root endpoint
 @app.get("/")
 def home():
