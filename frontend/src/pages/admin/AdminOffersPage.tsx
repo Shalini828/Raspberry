@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Edit2, Package, Plus, Power, Tag, Trash2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { isApiMode } from '@/services/apiClient';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -78,14 +79,14 @@ export const AdminOffersPage: React.FC = () => {
                   size="sm"
                   variant="outline"
                   leftIcon={<Power className="h-3.5 w-3.5" />}
-                  onClick={() => { updateOffer(offer.id, { isActive: !offer.isActive }); setActionMessage(offer.code + (offer.isActive ? ' paused.' : ' activated.')); }}
+                  onClick={() => { void updateOffer(offer.id, { isActive: !offer.isActive }).then((ok) => { if (ok) setActionMessage(offer.code + (offer.isActive ? ' paused.' : ' activated.')); }); }}
                 >
                   {offer.isActive ? 'Pause' : 'Activate'}
                 </Button>
                 <button
                   type="button"
                   aria-label={`Delete ${offer.code}`}
-                  onClick={() => { if (window.confirm('Delete promo code ' + offer.code + '? This cannot be undone.')) { deleteOffer(offer.id); setActionMessage(offer.code + ' deleted.'); } }}
+                  onClick={() => { if (window.confirm(isApiMode() ? 'Deactivate promo code ' + offer.code + '? Students can no longer use it.' : 'Delete promo code ' + offer.code + '? This cannot be undone.')) { void deleteOffer(offer.id).then((ok) => { if (ok) setActionMessage(offer.code + (isApiMode() ? ' deactivated.' : ' deleted.')); }); } }}
                   className="rounded-lg p-1.5 text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -162,8 +163,8 @@ export const AdminOffersPage: React.FC = () => {
         onClose={() => setOfferModalOpen(false)}
         editingOffer={editingOffer}
         onSave={(data) => {
-          if (editingOffer) { updateOffer(editingOffer.id, data); setActionMessage(data.code + ' updated.'); }
-          else { addOffer(data); setActionMessage(data.code + ' created.'); }
+          if (editingOffer) { void updateOffer(editingOffer.id, data).then((ok) => { if (ok) setActionMessage(data.code + ' updated.'); }); }
+          else { void addOffer(data).then((ok) => { if (ok) setActionMessage(data.code + ' created.'); }); }
         }}
       />
 
@@ -173,9 +174,9 @@ export const AdminOffersPage: React.FC = () => {
         editingProduct={editingBundle}
         onSave={(data, initialStock) => {
           if (editingBundle) {
-            updateProduct(editingBundle.id, data);
+            void updateProduct(editingBundle.id, data);
           } else {
-            addProduct({ ...data, category: 'Student bundles', isBundle: true }, initialStock);
+            void addProduct({ ...data, category: 'Student bundles', isBundle: true }, initialStock);
           }
         }}
       />

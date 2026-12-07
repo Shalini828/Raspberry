@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Plus, RefreshCw, Search } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { isApiMode } from '@/services/apiClient';
+import { CommitNumberInput } from '@/components/common/CommitNumberInput';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -16,6 +18,9 @@ export const AdminInventoryPage: React.FC = () => {
   const products = useAppStore((s) => s.products);
   const inventory = useAppStore((s) => s.inventory);
   const updateInventoryItem = useAppStore((s) => s.updateInventoryItem);
+  const restockInventory = useAppStore((s) => s.restockInventory);
+  const replaceExpiredBatch = useAppStore((s) => s.replaceExpiredBatch);
+  const apiMode = isApiMode();
 
   const [selectedPantryId, setSelectedPantryId] = useState<string>(pantries[0]?.id || 'all');
   const [filterMode, setFilterMode] = useState<'all' | 'alerts' | 'expired' | 'discrepancy'>('all');
@@ -122,7 +127,11 @@ export const AdminInventoryPage: React.FC = () => {
           </div>
         </div>
       </Card>
-      <p role="note" className="text-xs text-ink-muted">Quantity and threshold edits are applied immediately to the local demo inventory. Quantities cannot be set below zero.</p>
+      <p role="note" className="text-xs text-ink-muted">
+        {apiMode
+          ? 'Edits save when you leave a field. Changing "Available" records a shelf count (logged as a reconciliation); "Restock +20" receives a new batch expiring in 90 days. Expiry dates belong to batches, so they are set when stock is received.'
+          : 'Quantity and threshold edits are applied when you leave the field. Quantities cannot be set below zero.'}
+      </p>
       <p role="status" className="text-xs text-ink-secondary">Showing {rows.length} inventory records.</p>
 
       {/* Inventory Table */}
@@ -133,7 +142,7 @@ export const AdminInventoryPage: React.FC = () => {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-bold text-ink-primary">{product?.name}</p>
-                <p className="text-xs text-ink-muted">{product?.category} · {formatINR(product?.sellingPrice ?? 0)}</p>
+                <p className="text-xs text-ink-muted">{product?.category} · {formatINR(inv.sellingPrice ?? product?.sellingPrice ?? 0)}</p>
                 <p className="mt-1 text-xs text-ink-secondary">{pantry?.name} · {inv.reservedQty} reserved</p>
                 {inv.discrepancyCount ? (
                   <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-status-danger">
@@ -150,25 +159,21 @@ export const AdminInventoryPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <label className="text-xs font-semibold text-ink-secondary">
                 Available
-                <input
-                  type="number"
+                <CommitNumberInput
                   min={0}
-                  step={1}
                   aria-label={`Available quantity for ${product?.name}`}
                   value={inv.availableQty}
-                  onChange={(e) => updateInventoryItem(inv.id, { availableQty: Math.max(0, Number(e.target.value) || 0) })}
+                  onCommit={(qty) => void updateInventoryItem(inv.id, { availableQty: qty })}
                   className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2 text-sm font-bold focus:border-brand-orange-strong focus:outline-none"
                 />
               </label>
               <label className="text-xs font-semibold text-ink-secondary">
                 Reorder at
-                <input
-                  type="number"
+                <CommitNumberInput
                   min={1}
-                  step={1}
                   aria-label={`Reorder threshold for ${product?.name}`}
                   value={inv.reorderThreshold}
-                  onChange={(e) => updateInventoryItem(inv.id, { reorderThreshold: Math.max(1, Number(e.target.value) || 1) })}
+                  onCommit={(level) => void updateInventoryItem(inv.id, { reorderThreshold: level })}
                   className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2 text-sm font-semibold focus:border-brand-orange-strong focus:outline-none"
                 />
               </label>
@@ -178,7 +183,9 @@ export const AdminInventoryPage: React.FC = () => {
                   type="date"
                   aria-label={`Expiry date for ${product?.name}`}
                   value={inv.expiryDate}
-                  onChange={(e) => updateInventoryItem(inv.id, { expiryDate: e.target.value })}
+                  readOnly={apiMode}
+                  title={apiMode ? 'Next batch to expire. Expiry is set per batch when stock is received.' : undefined}
+                  onChange={(e) => void updateInventoryItem(inv.id, { expiryDate: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-surface-border px-3 py-2 text-sm focus:border-brand-orange-strong focus:outline-none"
                 />
                 {nearingExpiry && status !== 'expired' && <span className="mt-1 block text-[11px] font-bold text-status-warning">{daysToExpiry} days remaining</span>}
@@ -190,7 +197,7 @@ export const AdminInventoryPage: React.FC = () => {
               variant="outline"
               className="w-full"
               leftIcon={<Plus className="h-3 w-3" />}
-              onClick={() => updateInventoryItem(inv.id, { availableQty: inv.availableQty + 20, discrepancyCount: 0, discrepancyNote: undefined })}
+              onClick={() => void restockInventory(inv.id, 20)}
             >
               Restock +20
             </Button>
@@ -220,6 +227,11 @@ export const AdminInventoryPage: React.FC = () => {
                   <td className="px-4 py-3">
                     <p className="font-bold text-ink-primary">{product?.name}</p>
                     <p className="text-xs text-ink-muted">{product?.category}</p>
+                    {inv.expiredQty ? (
+                      <p className="mt-0.5 text-[11px] font-semibold text-status-danger">
+                        {inv.expiredQty} expired unit(s) still on the shelf
+                      </p>
+                    ) : null}
                     {inv.discrepancyCount ? (
                       <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-status-danger">
                         <AlertTriangle className="h-3 w-3" />
@@ -231,20 +243,14 @@ export const AdminInventoryPage: React.FC = () => {
                     {pantry?.name}
                   </td>
                   <td className="px-4 py-3 font-bold text-ink-primary">
-                    {formatINR(product?.sellingPrice ?? 0)}
+                    {formatINR(inv.sellingPrice ?? product?.sellingPrice ?? 0)}
                   </td>
                   <td className="px-4 py-3">
-                    <input
-                      type="number"
+                    <CommitNumberInput
                       min={0}
-                      step={1}
                       aria-label={`Available quantity for ${product?.name}`}
                       value={inv.availableQty}
-                      onChange={(e) =>
-                        updateInventoryItem(inv.id, {
-                          availableQty: Math.max(0, Number(e.target.value) || 0),
-                        })
-                      }
+                      onCommit={(qty) => void updateInventoryItem(inv.id, { availableQty: qty })}
                       className="w-16 rounded-lg border border-surface-border px-2 py-1 text-xs font-bold focus:border-brand-orange-strong focus:outline-none"
                     />
                   </td>
@@ -252,17 +258,11 @@ export const AdminInventoryPage: React.FC = () => {
                     {inv.reservedQty}
                   </td>
                   <td className="px-4 py-3">
-                    <input
-                      type="number"
+                    <CommitNumberInput
                       min={1}
-                      step={1}
                       aria-label={`Reorder threshold for ${product?.name}`}
                       value={inv.reorderThreshold}
-                      onChange={(e) =>
-                        updateInventoryItem(inv.id, {
-                          reorderThreshold: Math.max(1, Number(e.target.value) || 1),
-                        })
-                      }
+                      onCommit={(level) => void updateInventoryItem(inv.id, { reorderThreshold: level })}
                       className="w-16 rounded-lg border border-surface-border px-2 py-1 text-xs font-semibold focus:border-brand-orange-strong focus:outline-none"
                     />
                   </td>
@@ -271,9 +271,9 @@ export const AdminInventoryPage: React.FC = () => {
                       type="date"
                       aria-label={`Expiry date for ${product?.name}`}
                       value={inv.expiryDate}
-                      onChange={(e) =>
-                        updateInventoryItem(inv.id, { expiryDate: e.target.value })
-                      }
+                      readOnly={apiMode}
+                      title={apiMode ? 'Next batch to expire. Expiry is set per batch when stock is received.' : undefined}
+                      onChange={(e) => void updateInventoryItem(inv.id, { expiryDate: e.target.value })}
                       className="rounded-lg border border-surface-border px-2 py-1 text-xs focus:border-brand-orange-strong focus:outline-none"
                     />
                     {nearingExpiry && status !== 'expired' && (
@@ -301,31 +301,16 @@ export const AdminInventoryPage: React.FC = () => {
                         size="sm"
                         variant="outline"
                         leftIcon={<Plus className="h-3 w-3" />}
-                        onClick={() =>
-                          updateInventoryItem(inv.id, {
-                            availableQty: inv.availableQty + 20,
-                            discrepancyCount: 0,
-                            discrepancyNote: undefined,
-                          })
-                        }
+                        onClick={() => void restockInventory(inv.id, 20)}
                       >
                         Restock +20
                       </Button>
-                      {status === 'expired' && (
+                      {(status === 'expired' || Boolean(inv.expiredQty)) && (
                         <Button
                           size="sm"
                           variant="ghost"
                           title="Replace expired batch (+60 days)"
-                          onClick={() => {
-                            const d = new Date();
-                            d.setDate(d.getDate() + 60);
-                            updateInventoryItem(inv.id, {
-                              expiryDate: d.toISOString().slice(0, 10),
-                              availableQty: 20,
-                              discrepancyCount: 0,
-                              discrepancyNote: undefined,
-                            });
-                          }}
+                          onClick={() => void replaceExpiredBatch(inv.id)}
                           leftIcon={<RefreshCw className="h-3 w-3" />}
                         >
                           Fresh Batch
