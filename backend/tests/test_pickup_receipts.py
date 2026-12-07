@@ -389,20 +389,19 @@ def test_pickup_rejects_receipt_from_another_pantry(db, shop):
 
 
 def test_pickup_never_hands_over_expired_units(db, shop):
-    # 2 fresh units plus 5 expired ones on the shelf; the order reserves 3.
-    shop.inv_juice.available_quantity -= 3
-    db.add(InventoryBatch(inventory_id=shop.inv_juice.inventory_id, quantity=5,
-                          expiry_date=datetime.now(timezone.utc) - timedelta(days=1)))
-    shop.inv_juice.available_quantity += 5
-    db.flush()
-    fresh_batch = db.scalars(select(InventoryBatch).where(
-        InventoryBatch.inventory_id == shop.inv_juice.inventory_id,
-        InventoryBatch.expiry_date > datetime.now(timezone.utc))).one()
-    fresh_batch.quantity = 2
-    db.commit()
-
     with api_as(db, shop.manager) as client:
+        # Ordered while all 5 juice units were fresh...
         order, receipt = _ready_order(db, shop, client, noodles=0, juice=3)
+
+        # ...but that batch expired before pickup, and only 2 fresh units have arrived since.
+        old_batch = db.scalars(select(InventoryBatch).where(
+            InventoryBatch.inventory_id == shop.inv_juice.inventory_id)).one()
+        old_batch.expiry_date = datetime.now(timezone.utc) - timedelta(hours=1)
+        juice = _fresh(db, Inventory, shop.inv_juice.inventory_id)
+        fresh_batch = inv.stock_in(db, juice, quantity=2, expiry_date=date.today() + timedelta(days=10),
+                                   user_id=None)
+        db.commit()
+
         res = client.post(f"{API}/admin/orders/pickup", json={"code": receipt.qr_code_token})
     assert res.status_code == 409
     assert "expiry" in res.json()["detail"]
@@ -451,3 +450,178 @@ def test_students_cannot_use_the_counter(db, shop):
         assert client.post(f"{API}/admin/orders/{order.order_id}/ready").status_code == 403
         assert client.post(f"{API}/admin/orders/pickup",
                            json={"code": receipt.qr_code_token}).status_code == 403
+
+
+# ---------- Students place and pay for orders ----------
+
+from app.core.config import settings  # noqa: E402
+from app.models.offer import Offer  # noqa: E402
+
+
+@pytest.fixture
+def demo_payments(monkeypatch):
+    monkeypatch.setattr(settings, "DEMO_PAYMENTS_ENABLED", True)
+
+
+def _order_body(shop, noodles=2, juice=1, **extra):
+    items = []
+    if noodles:
+        items.append({"product_id": shop.noodles.product_id, "quantity": noodles})
+    if juice:
+        items.append({"product_id": shop.juice.product_id, "quantity": juice})
+    return {"pantry_id": shop.pantry.pantry_id, "items": items, **extra}
+
+
+def test_student_places_order_and_stock_is_reserved(db, shop):
+    with api_as(db, shop.student_user) as client:
+        res = client.post(f"{API}/orders", json=_order_body(shop))
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["status"] == "pending"
+    assert body["payment_status"] == "unpaid"
+    assert body["receipt_number"] is None
+    assert Decimal(body["total_amount"]) == Decimal("60.00")
+    assert body["reservation_expires_at"] is not None
+    noodles = _fresh(db, Inventory, shop.inv_noodles.inventory_id)
+    assert (noodles.available_quantity, noodles.reserved_quantity) == (8, 2)
+
+
+def test_retrying_with_the_same_key_returns_the_same_order(db, shop):
+    with api_as(db, shop.student_user) as client:
+        headers = {"Idempotency-Key": f"checkout-{uuid4().hex}"}
+        first = client.post(f"{API}/orders", json=_order_body(shop), headers=headers)
+        second = client.post(f"{API}/orders", json=_order_body(shop), headers=headers)
+    assert first.status_code == second.status_code == 201
+    assert first.json()["order_id"] == second.json()["order_id"]
+    assert _fresh(db, Inventory, shop.inv_noodles.inventory_id).reserved_quantity == 2   # reserved once
+
+
+def test_promo_code_is_applied_by_the_server(db, shop):
+    now = datetime.now(timezone.utc)
+    db.add(Offer(name="Ten off", code=f"TEN{shop.uid}", discount_type="fixed", discount_value=Decimal("10"),
+                 min_order_amount=Decimal("50"), start_at=now - timedelta(hours=1),
+                 end_at=now + timedelta(days=1), is_active=True, student_exclusive=True))
+    db.commit()
+    with api_as(db, shop.student_user) as client:
+        ok = client.post(f"{API}/orders", json=_order_body(shop, promo_code=f"ten{shop.uid}"))
+        too_small = client.post(f"{API}/orders", json=_order_body(shop, noodles=1, juice=0,
+                                                                  promo_code=f"TEN{shop.uid}"))
+        unknown = client.post(f"{API}/orders", json=_order_body(shop, promo_code="NOPE"))
+    assert ok.status_code == 201, ok.text
+    assert Decimal(ok.json()["discount_amount"]) == Decimal("10.00")
+    assert Decimal(ok.json()["total_amount"]) == Decimal("50.00")
+    assert too_small.status_code == 400 and "more to use this code" in too_small.json()["detail"]
+    assert unknown.status_code == 400
+
+
+def test_expired_units_cannot_be_ordered(db, shop):
+    # Only 2 fresh units of juice; 5 expired ones are still on the shelf.
+    db.add(InventoryBatch(inventory_id=shop.inv_juice.inventory_id, quantity=5,
+                          expiry_date=datetime.now(timezone.utc) - timedelta(days=1)))
+    shop.inv_juice.available_quantity += 5
+    db.commit()
+    with api_as(db, shop.student_user) as client:
+        res = client.post(f"{API}/orders", json=_order_body(shop, noodles=0, juice=6))
+    assert res.status_code == 400
+    assert "Available: 5" in res.json()["detail"]
+
+
+def test_orders_only_at_open_pantries_on_own_campus(db, shop):
+    other_uni = University(name=f"Elsewhere {shop.uid}")
+    db.add(other_uni)
+    db.flush()
+    elsewhere = Pantry(university_id=other_uni.university_id, code=f"EL-{shop.uid}", name="Elsewhere",
+                       qr_token=f"el-{shop.uid}", is_active=True)
+    db.add(elsewhere)
+    shop.library.is_active = False
+    db.commit()
+    with api_as(db, shop.student_user) as client:
+        foreign = client.post(f"{API}/orders", json={**_order_body(shop), "pantry_id": elsewhere.pantry_id})
+        closed = client.post(f"{API}/orders", json={**_order_body(shop), "pantry_id": shop.library.pantry_id})
+    assert foreign.status_code == 404
+    assert closed.status_code == 409
+
+
+def test_unverified_students_cannot_order(db, shop):
+    shop.student.verification_status = "pending"
+    db.commit()
+    with api_as(db, shop.student_user) as client:
+        res = client.post(f"{API}/orders", json=_order_body(shop))
+    assert res.status_code == 403
+
+
+def test_demo_payment_confirms_order_and_issues_receipt(db, shop, demo_payments):
+    with api_as(db, shop.student_user) as client:
+        order_id = client.post(f"{API}/orders", json=_order_body(shop)).json()["order_id"]
+        res = client.post(f"{API}/orders/{order_id}/pay", json={"payment_method": "upi"})
+        assert res.status_code == 200, res.text
+        assert res.json()["payment"]["status"] == "success"
+        order = res.json()["order"]
+        assert order["status"] == "confirmed"
+        assert order["payment_status"] == "paid"
+        assert order["receipt_number"].startswith("RCPT-")
+
+        again = client.post(f"{API}/orders/{order_id}/pay", json={"payment_method": "upi"})
+        assert again.status_code == 400                           # never charged twice
+
+        receipt = client.get(f"{API}/orders/{order_id}/receipt")
+        assert receipt.json()["qr_payload"].startswith("SCP-RECEIPT:")
+
+
+def test_failed_demo_payment_leaves_order_pending(db, shop, demo_payments):
+    with api_as(db, shop.student_user) as client:
+        order_id = client.post(f"{API}/orders", json=_order_body(shop)).json()["order_id"]
+        res = client.post(f"{API}/orders/{order_id}/pay",
+                          json={"payment_method": "card", "simulate_success": False})
+    assert res.status_code == 200, res.text
+    assert res.json()["payment"]["status"] == "failed"
+    assert res.json()["order"]["status"] == "pending"
+    assert res.json()["order"]["payment_status"] == "failed"
+    assert _receipt(db, order_id) is None
+
+
+def test_demo_payment_is_off_unless_enabled(db, shop, monkeypatch):
+    monkeypatch.setattr(settings, "DEMO_PAYMENTS_ENABLED", False)
+    with api_as(db, shop.student_user) as client:
+        order_id = client.post(f"{API}/orders", json=_order_body(shop)).json()["order_id"]
+        res = client.post(f"{API}/orders/{order_id}/pay", json={"payment_method": "upi"})
+    assert res.status_code == 403
+    assert _fresh(db, Order, order_id).status == "pending"
+
+
+def test_students_see_only_their_own_orders(db, shop, demo_payments):
+    mine = _paid_order(db, shop, noodles=1, juice=0)
+    newer = _place_order(db, shop, noodles=0, juice=1)
+    theirs = _paid_order(db, shop, noodles=1, juice=0, student=shop.other_student)
+    with api_as(db, shop.student_user) as client:
+        listing = client.get(f"{API}/orders")
+        assert [o["order_id"] for o in listing.json()["items"]] == [newer.order_id, mine.order_id]
+        assert client.get(f"{API}/orders/{mine.order_id}").status_code == 200
+        assert client.get(f"{API}/orders/{theirs.order_id}").status_code == 404
+        assert client.post(f"{API}/orders/{theirs.order_id}/pay",
+                           json={"payment_method": "upi"}).status_code == 404
+
+
+# ---------- Counter lookup ----------
+
+def test_lookup_shows_the_order_without_changing_it(db, shop):
+    order = _paid_order(db, shop)
+    receipt = _receipt(db, order.order_id)
+    with api_as(db, shop.manager) as client:
+        res = client.post(f"{API}/admin/orders/lookup", json={"code": receipt_service.qr_payload(receipt)})
+        assert res.status_code == 200, res.text
+        assert res.json()["order_id"] == order.order_id
+        assert res.json()["student_name"] == "Priya Student"
+        assert res.json()["status"] == "confirmed"
+        assert client.post(f"{API}/admin/orders/lookup", json={"code": "unknown-token-0000000000"}).status_code == 404
+        wrong = client.post(f"{API}/admin/orders/lookup",
+                            json={"code": receipt.qr_code_token, "pantry_id": shop.library.pantry_id})
+        assert wrong.status_code == 409
+    assert _receipt(db, order.order_id).redemption_status == "unused"
+
+
+def test_collected_order_names_who_handed_it_over(db, shop):
+    with api_as(db, shop.manager) as client:
+        _, receipt = _ready_order(db, shop, client)
+        res = client.post(f"{API}/admin/orders/pickup", json={"code": receipt.qr_code_token})
+    assert res.json()["collected_by_name"] == "Manoj Manager"

@@ -23,7 +23,7 @@ from app.models.payment import Payment
 from app.models.receipt import Receipt
 from app.models.student import Student
 from app.models.user import User
-from app.schemas.order_queue import OrderLine, ReceiptDetail, StaffOrder
+from app.schemas.order_queue import OrderLine, OrderView, ReceiptDetail
 from app.services import inventory_service as inv
 from app.services import pantry_service as ps
 from app.services.audit import log_action
@@ -36,7 +36,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _order_options():
+def order_options():
     return (
         selectinload(Order.items).selectinload(OrderItem.product),
         selectinload(Order.pantry),
@@ -62,45 +62,79 @@ def _student_name(order: Order) -> str:
     return student.user.name if student and student.user else ""
 
 
-def to_staff_orders(db: Session, orders: Iterable[Order]) -> list[StaffOrder]:
+def _latest_payments(db: Session, order_ids: list[int]) -> dict[int, Payment]:
+    """The payment that decides each order's payment status: a success if any, else the latest attempt."""
+    latest: dict[int, Payment] = {}
+    for payment in db.scalars(
+        select(Payment).where(Payment.order_id.in_(order_ids)).order_by(Payment.payment_id)
+    ):
+        current = latest.get(payment.order_id)
+        if current is None or current.status != "success":
+            latest[payment.order_id] = payment
+    return latest
+
+
+def _payment_status(order: Order, payment: Payment | None) -> str:
+    if payment is None:
+        return "unpaid"
+    return {"success": "paid", "failed": "failed", "refunded": "refunded"}.get(payment.status, "pending")
+
+
+def to_order_views(db: Session, orders: Iterable[Order]) -> list[OrderView]:
     orders = list(orders)
-    receipts = {
-        r.order_id: r
-        for r in db.scalars(select(Receipt).where(Receipt.order_id.in_([o.order_id for o in orders])))
-    } if orders else {}
+    if not orders:
+        return []
+    ids = [o.order_id for o in orders]
+    receipts = {r.order_id: r for r in db.scalars(select(Receipt).where(Receipt.order_id.in_(ids)))}
+    payments = _latest_payments(db, ids)
+    collector_ids = {r.redeemed_by for r in receipts.values() if r.redeemed_by}
+    collectors = dict(
+        db.execute(select(User.user_id, User.name).where(User.user_id.in_(collector_ids))).all()
+    ) if collector_ids else {}
+
     result = []
     for order in orders:
         receipt = receipts.get(order.order_id)
-        result.append(StaffOrder(
+        payment = payments.get(order.order_id)
+        result.append(OrderView(
             order_id=order.order_id,
             status=order.status,
             pantry_id=order.pantry_id,
             pantry_name=order.pantry.name if order.pantry else "",
+            pantry_location=order.pantry.location if order.pantry else None,
             student_name=_student_name(order),
             enrollment_number=order.student.enrollment_number if order.student else "",
             receipt_number=receipt.receipt_number if receipt else None,
+            subtotal=order.subtotal,
+            discount_amount=order.discount_amount,
+            tax_amount=order.tax_amount,
             total_amount=order.total_amount,
             item_count=sum(item.quantity for item in order.items),
+            payment_status=_payment_status(order, payment),
+            payment_method=payment.payment_method if payment else None,
+            transaction_id=payment.transaction_id if payment else None,
             created_at=order.created_at,
+            reservation_expires_at=order.reservation_expires_at,
             ready_at=order.ready_at,
             collected_at=order.collected_at,
             collected_by=receipt.redeemed_by if receipt else None,
+            collected_by_name=collectors.get(receipt.redeemed_by) if receipt and receipt.redeemed_by else None,
             items=_lines(order),
         ))
     return result
 
 
-def load_staff_order(db: Session, order_id: int) -> StaffOrder:
+def load_order_view(db: Session, order_id: int) -> OrderView:
     order = db.execute(
-        select(Order).where(Order.order_id == order_id).options(*_order_options())
+        select(Order).where(Order.order_id == order_id).options(*order_options())
         .execution_options(populate_existing=True)
     ).scalar_one()
-    return to_staff_orders(db, [order])[0]
+    return to_order_views(db, [order])[0]
 
 
 def load_order_for_staff(db: Session, user: User, order_id: int) -> Order:
     order = db.execute(
-        select(Order).where(Order.order_id == order_id).options(*_order_options())
+        select(Order).where(Order.order_id == order_id).options(*order_options())
     ).scalar_one_or_none()
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
@@ -109,7 +143,7 @@ def load_order_for_staff(db: Session, user: User, order_id: int) -> Order:
 
 
 def queue_statement(db: Session, user: User, pantry_id: int | None, queue_status: str | None):
-    stmt = select(Order).options(*_order_options())
+    stmt = select(Order).options(*order_options())
     allowed = ps.managed_pantry_ids(db, user)
     if allowed is not None:
         stmt = stmt.where(Order.pantry_id.in_(allowed))
@@ -135,13 +169,13 @@ def _lock_order(db: Session, order_id: int) -> Order:
     return order
 
 
-def mark_ready(db: Session, user: User, order_id: int, ip_address: str | None = None) -> StaffOrder:
+def mark_ready(db: Session, user: User, order_id: int, ip_address: str | None = None) -> OrderView:
     try:
         order = _lock_order(db, order_id)
         ps.ensure_can_manage_pantry(db, user, order.pantry_id)
         if order.status == "ready":
             db.rollback()                      # already ready: nothing to change
-            return load_staff_order(db, order_id)
+            return load_order_view(db, order_id)
         if order.status != "confirmed":
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
@@ -155,7 +189,26 @@ def mark_ready(db: Session, user: User, order_id: int, ip_address: str | None = 
     except Exception:
         db.rollback()
         raise
-    return load_staff_order(db, order_id)
+    return load_order_view(db, order_id)
+
+
+def _token_or_422(code: str) -> str:
+    token = token_from_scan(code)
+    if not token:
+        raise HTTPException(422, "Scan the receipt QR code shown by the student")
+    return token
+
+
+def lookup_receipt(db: Session, user: User, code: str, counter_pantry_id: int | None = None) -> OrderView:
+    """What the counter sees after scanning, before handing anything over. Changes nothing."""
+    token = _token_or_422(code)
+    order_id = db.execute(select(Receipt.order_id).where(Receipt.qr_code_token == token)).scalar_one_or_none()
+    if order_id is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No receipt matches this code")
+    order = load_order_for_staff(db, user, order_id)
+    if counter_pantry_id is not None and counter_pantry_id != order.pantry_id:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This receipt is for {order.pantry.name}, not this pantry")
+    return to_order_views(db, [order])[0]
 
 
 def confirm_pickup(
@@ -164,10 +217,8 @@ def confirm_pickup(
     code: str,
     counter_pantry_id: int | None = None,
     ip_address: str | None = None,
-) -> StaffOrder:
-    token = token_from_scan(code)
-    if not token:
-        raise HTTPException(422, "Scan the receipt QR code shown by the student")
+) -> OrderView:
+    token = _token_or_422(code)
 
     try:
         found = db.execute(select(Receipt.order_id).where(Receipt.qr_code_token == token)).scalar_one_or_none()
@@ -251,12 +302,12 @@ def confirm_pickup(
     except Exception:
         db.rollback()
         raise
-    return load_staff_order(db, order.order_id)
+    return load_order_view(db, order.order_id)
 
 
 def receipt_detail(db: Session, user: User, order_id: int) -> ReceiptDetail:
     order = db.execute(
-        select(Order).where(Order.order_id == order_id).options(*_order_options())
+        select(Order).where(Order.order_id == order_id).options(*order_options())
     ).scalar_one_or_none()
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
