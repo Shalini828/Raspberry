@@ -27,10 +27,47 @@ import {
 import { authService } from '@/services/authService';
 import { orderService } from '@/services/orderService';
 import { pantryService } from '@/services/pantryService';
+import { isApiMode, normalizeApiError } from '@/services/apiClient';
+import { authApi } from '@/services/api/authApi';
+import {
+  AlertsDto,
+  backend2Api,
+  InventoryRowDto,
+  toId,
+  toInventoryItem,
+  toProduct,
+} from '@/services/api/backend2Api';
+import { apiSession } from '@/services/api/session';
 import { isProductExpired } from '@/utils/format';
 import { encodePantryQr } from '@/utils/qrPayload';
 
+const API_MODE = isApiMode();
+
+/** Status of server calls in API mode, shown by <ApiStatusBanner />. */
+export interface ApiStatus {
+  loading: boolean;
+  error: string | null;
+  notice: string | null;
+}
+
+function ymdInDays(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 interface AppState {
+  // API mode (VITE_APP_MODE=api)
+  apiStatus: ApiStatus;
+  loginWithApi: (
+    role: UserRole,
+    email: string,
+    password: string
+  ) => Promise<{ success: boolean; message: string; verified?: boolean }>;
+  refreshFromApi: () => Promise<void>;
+  loadPantryCatalogue: (pantryId: string) => Promise<void>;
+  clearApiStatus: () => void;
+
   // Active session & role
   activeRole: UserRole | null;
   currentStudentId: string | null;
@@ -98,39 +135,241 @@ interface AppState {
   setAttendantPantry: (pantryId: string) => void;
   confirmOrderCollection: (orderId: string) => { success: boolean; message: string; order?: Order };
 
-  // Actions: Admin
-  addProduct: (product: Omit<Product, 'id'>, initialStock?: number) => void;
-  updateProduct: (productId: string, updates: Partial<Product>) => void;
-  deleteProduct: (productId: string) => void;
-  updateInventoryItem: (inventoryId: string, updates: Partial<PantryInventoryItem>) => void;
-  addPantry: (pantry: Omit<Pantry, 'id' | 'qrValue'>) => void;
-  updatePantry: (pantryId: string, updates: Partial<Pantry>) => void;
-  deletePantry: (pantryId: string) => void;
-  addOffer: (offer: Omit<Offer, 'id'>) => void;
-  updateOffer: (offerId: string, updates: Partial<Offer>) => void;
-  deleteOffer: (offerId: string) => void;
+  // Actions: Admin. Each resolves to true on success (API mode reports errors in apiStatus).
+  addProduct: (product: Omit<Product, 'id'>, initialStock?: number) => Promise<boolean>;
+  updateProduct: (productId: string, updates: Partial<Product>) => Promise<boolean>;
+  deleteProduct: (productId: string) => Promise<boolean>;
+  updateInventoryItem: (inventoryId: string, updates: Partial<PantryInventoryItem>) => Promise<boolean>;
+  restockInventory: (inventoryId: string, quantity: number) => Promise<boolean>;
+  replaceExpiredBatch: (inventoryId: string) => Promise<boolean>;
+  addPantry: (pantry: Omit<Pantry, 'id' | 'qrValue'>) => Promise<boolean>;
+  updatePantry: (pantryId: string, updates: Partial<Pantry>) => Promise<boolean>;
+  deletePantry: (pantryId: string) => Promise<boolean>;
+  addOffer: (offer: Omit<Offer, 'id'>) => Promise<boolean>;
+  updateOffer: (offerId: string, updates: Partial<Offer>) => Promise<boolean>;
+  deleteOffer: (offerId: string) => Promise<boolean>;
   resetDemoState: () => void;
 }
 
-export const useAppStore = create<AppState>()(
-  persist(
-    (set, get) => ({
-      activeRole: null,
-      currentStudentId: INITIAL_STUDENTS[0].id,
-      attendantAccount: null,
-      adminAccount: null,
-      idCardPreviews: {},
-
+// In API mode the app starts empty and loads everything from the server after sign-in.
+const initialData = API_MODE
+  ? {
+      currentStudentId: null,
+      students: [] as StudentAccount[],
+      pantries: [] as Pantry[],
+      products: [] as Product[],
+      inventory: [] as PantryInventoryItem[],
+      orders: [] as Order[],
+      offers: [] as Offer[],
+      selectedPantryId: null,
+    }
+  : {
+      currentStudentId: INITIAL_STUDENTS[0].id as string | null,
       students: INITIAL_STUDENTS,
       pantries: INITIAL_PANTRIES,
       products: INITIAL_PRODUCTS,
       inventory: INITIAL_INVENTORY,
       orders: INITIAL_ORDERS,
       offers: INITIAL_OFFERS,
+      selectedPantryId: INITIAL_PANTRIES[0].id as string | null,
+    };
 
-      selectedPantryId: INITIAL_PANTRIES[0].id,
+/** Stock row + any recent count discrepancy from GET /admin/alerts (feeds the "Discrepancies" filter). */
+function toInventoryItemWithAlerts(row: InventoryRowDto, alerts: AlertsDto | null): PantryInventoryItem {
+  const item = toInventoryItem(row);
+  const latest = alerts?.discrepancies.find((d) => d.inventory_id === row.inventory_id);
+  if (!latest) return item;
+  const change = latest.quantity_change;
+  return {
+    ...item,
+    discrepancyCount: Math.abs(change),
+    discrepancyNote: latest.notes || `shelf count was ${change > 0 ? '+' : ''}${change} vs system`,
+  };
+}
+
+/** Attendants can't list pantries directly; their stock rows say which pantries they manage. */
+function pantriesFromRows(rows: InventoryRowDto[]): Pantry[] {
+  const seen = new Map<number, Pantry>();
+  for (const row of rows) {
+    if (seen.has(row.pantry_id)) continue;
+    seen.set(row.pantry_id, {
+      id: toId(row.pantry_id),
+      code: '',
+      name: row.pantry_name,
+      universityId: '',
+      location: '',
+      operatingHours: '',
+      status: 'open',
+      attendantName: '',
+      distanceLabel: '',
+      qrValue: '',
+    });
+  }
+  return [...seen.values()];
+}
+
+function productsFromRows(rows: InventoryRowDto[]): Product[] {
+  const seen = new Map<number, Product>();
+  for (const row of rows) {
+    if (seen.has(row.product_id)) continue;
+    seen.set(
+      row.product_id,
+      toProduct(
+        {
+          product_id: row.product_id,
+          name: row.product_name,
+          description: null,
+          category: row.category,
+          image_url: null,
+          is_active: row.product_is_active,
+        },
+        Number(row.selling_price)
+      )
+    );
+  }
+  return [...seen.values()];
+}
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => {
+      /** Runs a server change, reports failures in apiStatus, then reloads from the server. */
+      const runApi = async (work: () => Promise<unknown>, notice?: string): Promise<boolean> => {
+        set({ apiStatus: { loading: true, error: null, notice: null } });
+        try {
+          await work();
+          set({ apiStatus: { loading: false, error: null, notice: notice ?? null } });
+          await get().refreshFromApi();
+          return true;
+        } catch (err) {
+          set({ apiStatus: { loading: false, error: normalizeApiError(err).message, notice: null } });
+          // Reload anyway: part of a multi-step change may have been saved.
+          await get().refreshFromApi();
+          return false;
+        }
+      };
+
+      const inventoryRow = (inventoryId: string) => get().inventory.find((i) => i.id === inventoryId);
+      let refreshInFlight: Promise<void> | null = null;
+
+      return {
+      activeRole: null,
+      attendantAccount: null,
+      adminAccount: null,
+      idCardPreviews: {},
+      ...initialData,
       cart: [],
       appliedPromoCode: '',
+      apiStatus: { loading: false, error: null, notice: null },
+
+      clearApiStatus: () => set({ apiStatus: { loading: false, error: null, notice: null } }),
+
+      loginWithApi: async (role, email, password) => {
+        set({ apiStatus: { loading: true, error: null, notice: null } });
+        try {
+          const account = await authApi.login(email, password, role);
+          if (account.role === 'student') {
+            set({
+              activeRole: 'student',
+              students: [account.student],
+              currentStudentId: account.student.id,
+              cart: [],
+              appliedPromoCode: '',
+            });
+          } else if (account.role === 'admin') {
+            set({ activeRole: 'admin', adminAccount: account.admin });
+          } else {
+            set({ activeRole: 'attendant', attendantAccount: account.attendant });
+          }
+          set({ apiStatus: { loading: false, error: null, notice: null } });
+          await get().refreshFromApi();
+          return {
+            success: true,
+            message: 'Signed in',
+            verified: account.role === 'student' ? account.student.verificationStatus === 'verified' : undefined,
+          };
+        } catch (err) {
+          const message = err instanceof Error ? normalizeApiError(err).message : 'Sign-in failed';
+          set({ apiStatus: { loading: false, error: null, notice: null } });
+          return { success: false, message };
+        }
+      },
+
+      refreshFromApi: async () => {
+        if (!API_MODE || !apiSession.getToken()) return;
+        // Sign-in, layouts and React StrictMode can all ask at once: share one round of requests.
+        if (refreshInFlight) return refreshInFlight;
+        refreshInFlight = (async () => {
+        const role = get().activeRole;
+        try {
+          if (role === 'student') {
+            const student = get().students.find((s) => s.id === get().currentStudentId);
+            // Unverified students can't list pantries (the server answers 403).
+            if (!student || student.verificationStatus !== 'verified') return;
+            const pantries = await backend2Api.studentPantries();
+            const current = pantries.find((p) => p.id === get().selectedPantryId);
+            const selected =
+              (current?.status === 'open' ? current : undefined) ??
+              pantries.find((p) => p.status === 'open') ??
+              pantries[0];
+            set({ pantries, selectedPantryId: selected?.id ?? null });
+            if (selected) await get().loadPantryCatalogue(selected.id);
+          } else if (role === 'admin') {
+            const [pantries, productDtos, rows, offers, alerts] = await Promise.all([
+              backend2Api.adminPantries(),
+              backend2Api.adminProducts(),
+              backend2Api.inventoryRows(),
+              backend2Api.adminOffers(),
+              backend2Api.alerts(),
+            ]);
+            const inventory = rows.map((row) => toInventoryItemWithAlerts(row, alerts));
+            const priceByProduct = new Map<string, number>();
+            for (const item of inventory) {
+              if (!priceByProduct.has(item.productId)) priceByProduct.set(item.productId, item.sellingPrice ?? 0);
+            }
+            const products = productDtos.map((p) => toProduct(p, priceByProduct.get(String(p.product_id)) ?? 0));
+            set({ pantries, products, inventory, offers });
+          } else if (role === 'attendant') {
+            const rows = await backend2Api.inventoryRows();
+            const pantries = pantriesFromRows(rows);
+            const products = productsFromRows(rows);
+            const inventory = rows.map((row) => toInventoryItemWithAlerts(row, null));
+            const account = get().attendantAccount;
+            const assigned = pantries.some((p) => p.id === account?.assignedPantryId)
+              ? account?.assignedPantryId
+              : pantries[0]?.id;
+            set({
+              pantries,
+              products,
+              inventory,
+              attendantAccount: account ? { ...account, assignedPantryId: assigned ?? '' } : account,
+              apiStatus: pantries.length
+                ? get().apiStatus
+                : { loading: false, error: null, notice: 'No pantries are assigned to your account yet. Ask an admin to assign you.' },
+            });
+          }
+        } catch (err) {
+          set({ apiStatus: { loading: false, error: normalizeApiError(err).message, notice: null } });
+        }
+        })().finally(() => {
+          refreshInFlight = null;
+        });
+        return refreshInFlight;
+      },
+
+      loadPantryCatalogue: async (pantryId) => {
+        if (!API_MODE) return;
+        try {
+          const [catalogue, offers] = await Promise.all([
+            backend2Api.pantryCatalogue(pantryId),
+            backend2Api.pantryOffers(pantryId),
+          ]);
+          // One pantry at a time: prices are pantry-specific.
+          set({ products: catalogue.products, inventory: catalogue.inventory, offers });
+        } catch (err) {
+          set({ apiStatus: { loading: false, error: normalizeApiError(err).message, notice: null } });
+        }
+      },
 
       loginStudent: (email, password) => {
         const res = authService.authenticateStudent(email, password, get().students);
@@ -204,10 +443,24 @@ export const useAppStore = create<AppState>()(
       },
 
       logout: () => {
+        if (API_MODE) {
+          authApi.logout();
+          set({
+            activeRole: null,
+            attendantAccount: null,
+            adminAccount: null,
+            ...initialData,
+            cart: [],
+            appliedPromoCode: '',
+          });
+          return;
+        }
         set({ activeRole: null });
       },
 
       switchDemoRole: (role) => {
+        // Demo shortcut only: with a real backend, roles come from signing in.
+        if (API_MODE) return;
         if (role === 'student') {
           const current =
             get().students.find((s) => s.id === get().currentStudentId) || get().students[0];
@@ -244,6 +497,7 @@ export const useAppStore = create<AppState>()(
       },
 
       selectStudentDemoAccount: (studentId) => {
+        if (API_MODE) return;
         const student = get().students.find((s) => s.id === studentId);
         if (!student) return;
         const firstUniPantry = get().pantries.find(
@@ -300,11 +554,13 @@ export const useAppStore = create<AppState>()(
         const currentCart = get().cart;
         const hasDifferentPantryItems =
           currentCart.length > 0 && currentCart[0].pantryId !== pantryId;
+        const changed = get().selectedPantryId !== pantryId;
         set({
           selectedPantryId: pantryId,
           cart: hasDifferentPantryItems ? [] : currentCart,
           appliedPromoCode: hasDifferentPantryItems ? '' : get().appliedPromoCode,
         });
+        if (API_MODE && changed) void get().loadPantryCatalogue(pantryId);
       },
 
       addToCart: (productId, pantryId) => {
@@ -578,15 +834,31 @@ export const useAppStore = create<AppState>()(
         };
       },
 
-      addProduct: (productData, initialStock = 20) => {
+      addProduct: async (productData, initialStock = 20) => {
+        if (API_MODE) {
+          return runApi(async () => {
+            const created = await backend2Api.createProduct(productData);
+            const productId = String(created.product_id);
+            // Same as the demo: start selling it in every open pantry.
+            const openPantries = get().pantries.filter((p) => p.status === 'open');
+            for (const pantry of openPantries) {
+              await backend2Api.addProductToPantry({
+                pantryId: pantry.id,
+                productId,
+                sellingPrice: productData.sellingPrice,
+                reorderLevel: 8,
+                initialQuantity: Math.max(0, initialStock),
+                expiryDate: initialStock > 0 ? ymdInDays(90) : null,
+              });
+            }
+          }, `${productData.name} added.`);
+        }
         const newProduct: Product = {
           ...productData,
           id: `prod-${Date.now().toString(36)}`,
         };
         const openPantries = get().pantries.filter((p) => p.status !== 'maintenance');
-        const defaultExpiry = new Date();
-        defaultExpiry.setDate(defaultExpiry.getDate() + 90);
-        const expiryYmd = defaultExpiry.toISOString().slice(0, 10);
+        const expiryYmd = ymdInDays(90);
 
         const newInvRows: PantryInventoryItem[] = openPantries.map((p) => ({
           id: `inv-${p.id}-${newProduct.id}`,
@@ -602,9 +874,26 @@ export const useAppStore = create<AppState>()(
           products: [newProduct, ...state.products],
           inventory: [...state.inventory, ...newInvRows],
         }));
+        return true;
       },
 
-      updateProduct: (productId, updates) => {
+      updateProduct: async (productId, updates) => {
+        if (API_MODE) {
+          return runApi(async () => {
+            const { sellingPrice, ...rest } = updates;
+            const hasProductFields = ['name', 'description', 'category', 'imageUrl', 'isActive'].some(
+              (key) => key in rest
+            );
+            if (hasProductFields) await backend2Api.updateProduct(productId, rest);
+            const current = get().products.find((p) => p.id === productId);
+            if (sellingPrice !== undefined && sellingPrice !== current?.sellingPrice) {
+              // Price lives on each pantry's stock row; the demo keeps one price per product.
+              for (const row of get().inventory.filter((i) => i.productId === productId)) {
+                await backend2Api.updateInventory(row.id, { selling_price: sellingPrice });
+              }
+            }
+          });
+        }
         set((state) => ({
           products: state.products.map((p) =>
             p.id === productId ? { ...p, ...updates } : p
@@ -615,17 +904,39 @@ export const useAppStore = create<AppState>()(
               ? state.cart.filter((c) => c.productId !== productId)
               : state.cart,
         }));
+        return true;
       },
 
-      deleteProduct: (productId) => {
+      deleteProduct: async (productId) => {
+        if (API_MODE) {
+          // The server never hard-deletes products (old orders point at them); it deactivates.
+          return runApi(() => backend2Api.deactivateProduct(productId), 'Product deactivated.');
+        }
         set((state) => ({
           products: state.products.filter((p) => p.id !== productId),
           inventory: state.inventory.filter((i) => i.productId !== productId),
           cart: state.cart.filter((c) => c.productId !== productId),
         }));
+        return true;
       },
 
-      updateInventoryItem: (inventoryId, updates) => {
+      updateInventoryItem: async (inventoryId, updates) => {
+        if (API_MODE) {
+          const row = inventoryRow(inventoryId);
+          if (!row) return false;
+          return runApi(async () => {
+            if (updates.reorderThreshold !== undefined && updates.reorderThreshold !== row.reorderThreshold) {
+              await backend2Api.updateInventory(inventoryId, { reorder_level: Math.max(0, updates.reorderThreshold) });
+            }
+            if (updates.availableQty !== undefined && updates.availableQty !== row.availableQty) {
+              // "Available" is what students can buy. The shelf also holds reserved and expired units,
+              // so record a physical count: the server logs the difference as a reconciliation.
+              const counted = Math.max(0, updates.availableQty) + row.reservedQty + (row.expiredQty ?? 0);
+              await backend2Api.reconcile(inventoryId, counted, 'Stock count entered on the admin inventory screen');
+            }
+            // Expiry dates belong to batches and are set when stock comes in (restock / fresh batch).
+          }, 'Inventory updated.');
+        }
         set((state) => ({
           inventory: state.inventory.map((inv) => {
             if (inv.id !== inventoryId) return inv;
@@ -647,9 +958,44 @@ export const useAppStore = create<AppState>()(
             };
           }),
         }));
+        return true;
       },
 
-      addPantry: (pantryData) => {
+      restockInventory: async (inventoryId, quantity) => {
+        if (API_MODE) {
+          return runApi(
+            () => backend2Api.stockIn(inventoryId, quantity, ymdInDays(90), 'Quick restock from admin inventory screen'),
+            `Received ${quantity} units (new batch, expires ${ymdInDays(90)}).`
+          );
+        }
+        const row = inventoryRow(inventoryId);
+        if (!row) return false;
+        return get().updateInventoryItem(inventoryId, {
+          availableQty: row.availableQty + quantity,
+          discrepancyCount: 0,
+          discrepancyNote: undefined,
+        });
+      },
+
+      replaceExpiredBatch: async (inventoryId) => {
+        if (API_MODE) {
+          return runApi(async () => {
+            await backend2Api.writeOffExpired(inventoryId);
+            await backend2Api.stockIn(inventoryId, 20, ymdInDays(60), 'Fresh batch replacing expired stock');
+          }, 'Expired stock written off and a fresh batch of 20 received.');
+        }
+        return get().updateInventoryItem(inventoryId, {
+          expiryDate: ymdInDays(60),
+          availableQty: 20,
+          discrepancyCount: 0,
+          discrepancyNote: undefined,
+        });
+      },
+
+      addPantry: async (pantryData) => {
+        if (API_MODE) {
+          return runApi(() => backend2Api.createPantry(pantryData), `${pantryData.name} created.`);
+        }
         const newPantry: Pantry = {
           ...pantryData,
           id: `pantry-${Date.now().toString(36)}`,
@@ -667,9 +1013,13 @@ export const useAppStore = create<AppState>()(
           pantries: [...state.pantries, newPantry],
           inventory: [...state.inventory, ...defaultRows],
         }));
+        return true;
       },
 
-      updatePantry: (pantryId, updates) => {
+      updatePantry: async (pantryId, updates) => {
+        if (API_MODE) {
+          return runApi(() => backend2Api.updatePantry(pantryId, updates));
+        }
         set((state) => {
           const updatedPantries = state.pantries.map((p) => {
             if (p.id !== pantryId) return p;
@@ -703,9 +1053,14 @@ export const useAppStore = create<AppState>()(
             cart: cartShouldClear ? [] : state.cart,
           };
         });
+        return true;
       },
 
-      deletePantry: (pantryId) => {
+      deletePantry: async (pantryId) => {
+        if (API_MODE) {
+          // The server deactivates pantries instead of deleting them (orders and stock history remain).
+          return runApi(() => backend2Api.deactivatePantry(pantryId), 'Pantry deactivated.');
+        }
         set((state) => {
           const pantries = state.pantries.filter((pantry) => pantry.id !== pantryId);
           const fallbackPantry = pantries.find((pantry) => pantry.status === 'open') ?? pantries[0];
@@ -721,32 +1076,46 @@ export const useAppStore = create<AppState>()(
               : state.attendantAccount,
           };
         });
+        return true;
       },
 
-      addOffer: (offerData) => {
+      addOffer: async (offerData) => {
+        if (API_MODE) {
+          return runApi(() => backend2Api.createOffer(offerData), `Offer ${offerData.code} created.`);
+        }
         const newOffer: Offer = {
           ...offerData,
           id: `off-${Date.now().toString(36)}`,
           code: offerData.code.trim().toUpperCase(),
         };
         set((state) => ({ offers: [newOffer, ...state.offers] }));
+        return true;
       },
 
-      updateOffer: (offerId, updates) => {
+      updateOffer: async (offerId, updates) => {
+        if (API_MODE) {
+          return runApi(() => backend2Api.updateOffer(offerId, updates));
+        }
         set((state) => ({
           offers: state.offers.map((o) =>
             o.id === offerId ? { ...o, ...updates } : o
           ),
         }));
+        return true;
       },
 
-      deleteOffer: (offerId) => {
+      deleteOffer: async (offerId) => {
+        if (API_MODE) {
+          return runApi(() => backend2Api.deactivateOffer(offerId), 'Offer deactivated.');
+        }
         set((state) => ({
           offers: state.offers.filter((o) => o.id !== offerId),
         }));
+        return true;
       },
 
       resetDemoState: () => {
+        if (API_MODE) return; // server data is never reset from the browser
         localStorage.removeItem('swiggy-campus-pantry-storage');
         authService.resetMockCredentials();
         set({
@@ -766,25 +1135,39 @@ export const useAppStore = create<AppState>()(
           appliedPromoCode: '',
         });
       },
-    }),
+      };
+    },
     {
-      name: 'swiggy-campus-pantry-storage',
+      // API mode uses its own key and saves nothing: data comes from the server and the
+      // token lives in memory, so a reload starts signed out instead of half signed in.
+      name: API_MODE ? 'swiggy-campus-pantry-api' : 'swiggy-campus-pantry-storage',
       // Never persist sensitive documents (idCardPreviews) or passwords to localStorage
-      partialize: (state) => ({
-        activeRole: state.activeRole,
-        currentStudentId: state.currentStudentId,
-        attendantAccount: state.attendantAccount,
-        adminAccount: state.adminAccount,
-        students: state.students,
-        pantries: state.pantries,
-        products: state.products,
-        inventory: state.inventory,
-        orders: state.orders,
-        offers: state.offers,
-        selectedPantryId: state.selectedPantryId,
-        cart: state.cart,
-        appliedPromoCode: state.appliedPromoCode,
-      }),
+      partialize: (state) =>
+        API_MODE
+          ? {}
+          : {
+              activeRole: state.activeRole,
+              currentStudentId: state.currentStudentId,
+              attendantAccount: state.attendantAccount,
+              adminAccount: state.adminAccount,
+              students: state.students,
+              pantries: state.pantries,
+              products: state.products,
+              inventory: state.inventory,
+              orders: state.orders,
+              offers: state.offers,
+              selectedPantryId: state.selectedPantryId,
+              cart: state.cart,
+              appliedPromoCode: state.appliedPromoCode,
+            },
     }
   )
 );
+
+// A 401 from the server means the token expired or was rejected: sign out cleanly.
+apiSession.setUnauthorizedHandler(() => {
+  useAppStore.getState().logout();
+  useAppStore.setState({
+    apiStatus: { loading: false, error: 'Your session has expired. Please sign in again.', notice: null },
+  });
+});

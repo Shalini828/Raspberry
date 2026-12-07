@@ -107,6 +107,10 @@ export interface PantryInventoryItem {
   expiryDate: string; // YYYY-MM-DD
   discrepancyCount?: number;
   discrepancyNote?: string;
+  /** API mode: price is set per pantry on the stock row, not on the product. */
+  sellingPrice?: number;
+  /** API mode: units in expired batches still on the shelf (not sellable). */
+  expiredQty?: number;
 }
 
 export interface CartItem {
