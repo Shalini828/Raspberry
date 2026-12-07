@@ -9,13 +9,15 @@ from app.models.user import User
 from app.schemas.student import (
     EmailOtpConfirmRequest,
     EmailOtpRequestResponse,
+    IdCardVerificationResponse,
     StudentProfile,
     StudentStatusResponse,
-    IdCardVerificationResponse
 )
 from app.services.email_verification import confirm_email_otp, mask_email, request_email_otp
-router = APIRouter(prefix="/students", tags=["Students"])
 from app.services.id_verification import verify_with_id_card
+
+router = APIRouter(prefix="/students", tags=["Students"])
+
 
 @router.get("/status", response_model=StudentStatusResponse)
 def verification_status(
@@ -34,6 +36,8 @@ def verification_status(
         attempts_used=student.verification_attempts,
         attempts_remaining=max(0, settings.MAX_VERIFICATION_ATTEMPTS - student.verification_attempts),
     )
+
+
 @router.post("/verify/email/request", response_model=EmailOtpRequestResponse)
 def request_email_code(
     student: Student = Depends(get_current_student),
@@ -60,7 +64,8 @@ def confirm_email_code(
     db.refresh(student)
     return StudentProfile.from_student(student)
 
-@router.post("/verify", response_model=IdCardVerificationResponse)
+
+@router.post("/verify/id-card", response_model=IdCardVerificationResponse)
 def verify_id_card(
     request: Request,
     file: UploadFile = File(..., description="Photo of your student ID card (JPEG, PNG or WEBP, max 5 MB)"),

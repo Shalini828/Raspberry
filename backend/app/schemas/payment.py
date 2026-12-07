@@ -1,7 +1,7 @@
 
 from datetime import datetime
 from typing import Literal
-
+from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -23,3 +23,17 @@ class PaymentResponse(BaseModel):
     created_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+class PaymentWebhookPayload(BaseModel):
+    event_id: str = Field(min_length=1, max_length=255)
+
+    event_type: Literal[
+        "payment.succeeded",
+        "payment.failed",
+    ]
+
+    payment_id: int = Field(gt=0)
+
+    transaction_id: str = Field(min_length=1, max_length=255)
+
+    amount: Decimal = Field(gt=0)

@@ -22,3 +22,4 @@ from app.models.notification import Notification
 from app.models.email_otp import EmailOTP
 from app.models.student_registry import StudentRegistryRecord
 from app.models.verification_attempt import VerificationAttempt
+from app.models.payment_webhook_event import PaymentWebhookEvent
