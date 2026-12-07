@@ -2,6 +2,8 @@ from datetime import datetime, time, timedelta, timezone
 
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
+from sqlalchemy import select
+from app.models.student_registry import StudentRegistryRecord
 
 from app.core.config import settings
 from app.models.student import Student
@@ -10,6 +12,18 @@ from app.services.audit import log_action
 from app.services.id_matching import match_id_card
 from app.services.id_storage import delete_id_image, read_and_validate_id_image, save_id_image
 from app.services.ocr import extract_text
+
+def verification_expiry(db: Session, student: Student) -> datetime:
+    """Verified for VERIFICATION_VALID_DAYS, but never beyond the course end date in the registry."""
+    valid_until = datetime.now(timezone.utc) + timedelta(days=settings.VERIFICATION_VALID_DAYS)
+    record = db.scalar(select(StudentRegistryRecord).where(
+        StudentRegistryRecord.university_id == student.university_id,
+        StudentRegistryRecord.enrollment_number == student.enrollment_number,
+    ))
+    if record is not None:
+        course_end = datetime.combine(record.valid_until, time.max, tzinfo=timezone.utc)
+        valid_until = min(valid_until, course_end)
+    return valid_until
 
 
 def verify_with_id_card(db: Session, student: Student, file: UploadFile,
@@ -54,14 +68,9 @@ def verify_with_id_card(db: Session, student: Student, file: UploadFile,
     student.verification_status = result.decision
     student.review_notes = result.reason      # shown to the student only when rejected
     if result.decision == "verified":
-        now = datetime.now(timezone.utc)
-        valid_until = now + timedelta(days=settings.VERIFICATION_VALID_DAYS)
-        if result.valid_until:   # never beyond the end of their course
-            course_end = datetime.combine(result.valid_until, time.max, tzinfo=timezone.utc)
-            valid_until = min(valid_until, course_end)
         student.verification_method = "id_card"
-        student.verified_at = now
-        student.verification_valid_until = valid_until
+        student.verified_at = datetime.now(timezone.utc)
+        student.verification_valid_until = verification_expiry(db, student)
         student.review_notes = None
 
     log_action(db, action=f"id_verification_{result.decision}", entity_type="student",
