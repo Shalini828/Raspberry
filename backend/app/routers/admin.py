@@ -1,31 +1,55 @@
+from datetime import datetime, timezone
+from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
+from app.core.config import settings
 from app.core.deps import require_roles
 from app.database.connection import get_db
+from app.models.student import Student
 from app.models.user import User
-from app.models.student import Student
 from app.models.verification_attempt import VerificationAttempt
-from pydantic import BaseModel, Field
-from datetime import datetime, timedelta, timezone
-
-from fastapi import HTTPException, status
-from sqlalchemy import select
-
-from app.core.config import settings
-from app.models.student import Student
 from app.services.audit import log_action
-from pathlib import Path
-from app.core.config import settings
-from fastapi.responses import FileResponse
+from app.services.id_storage import delete_id_image
+from app.services.id_verification import verification_expiry
+
 router = APIRouter(prefix="/admin", tags=["Admin"])
+require_admin = require_roles("admin")
+
+
+class VerificationRejectRequest(BaseModel):
+    reason: str = Field(min_length=5, max_length=500)
+
+
+def _client_ip(request: Request) -> str | None:
+    return request.client.host if request.client else None
+
+
+def _lock_pending_attempt(db: Session, attempt_id: int) -> tuple[VerificationAttempt, Student]:
+    """Lock the attempt and its student so two admins can't decide the same card at once."""
+    attempt = db.scalar(
+        select(VerificationAttempt)
+        .where(VerificationAttempt.attempt_id == attempt_id)
+        .with_for_update()
+    )
+    if attempt is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Verification attempt not found")
+    if attempt.method != "id_card" or attempt.status != "under_review":
+        raise HTTPException(status.HTTP_409_CONFLICT, "This verification attempt is not awaiting review")
+
+    student = db.scalar(
+        select(Student).where(Student.student_id == attempt.student_id).with_for_update()
+    )
+    return attempt, student
 
 
 @router.get("/verifications/pending")
 def get_pending_verifications(
-    admin: User = Depends(require_roles("admin")),
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     attempts = db.scalars(
@@ -33,6 +57,11 @@ def get_pending_verifications(
         .where(
             VerificationAttempt.status == "under_review",
             VerificationAttempt.method == "id_card",
+        )
+        # load students, users and universities in 3 queries total, not 3 per attempt
+        .options(
+            selectinload(VerificationAttempt.student).selectinload(Student.user),
+            selectinload(VerificationAttempt.student).selectinload(Student.university),
         )
         .order_by(VerificationAttempt.created_at.asc())
     ).all()
@@ -52,206 +81,110 @@ def get_pending_verifications(
         }
         for attempt in attempts
     ]
-class VerificationRejectRequest(BaseModel):
-    reason: str = Field(min_length=5, max_length=500)
-
-
-class VerificationReviewResponse(BaseModel):
-    message: str
-    attempt_id: int
-    student_id: int
-    status: str
 
 
 @router.post("/verifications/{attempt_id}/approve")
 def approve_verification(
     attempt_id: int,
-    admin: User = Depends(require_roles("admin")),
+    request: Request,
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    # Lock the verification attempt.
-    attempt = db.scalar(
-        select(VerificationAttempt)
-        .where(VerificationAttempt.attempt_id == attempt_id)
-        .with_for_update()
-    )
-
-    if attempt is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Verification attempt not found",
-        )
-
-    if attempt.method != "id_card" or attempt.status != "under_review":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This verification attempt is not awaiting review",
-        )
-
-    # Lock the student record too.
-    student = db.scalar(
-        select(Student)
-        .where(Student.student_id == attempt.student_id)
-        .with_for_update()
-    )
-
-    if student is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Student not found",
-        )
-
+    attempt, student = _lock_pending_attempt(db, attempt_id)
     now = datetime.now(timezone.utc)
+    document_path = attempt.document_path
 
-    try:
-        # Update verification attempt.
-        attempt.status = "verified"
-        attempt.reviewed_by = admin.user_id
-        attempt.reviewed_at = now
-        attempt.decision_reason = "Student ID card approved by admin"
+    attempt.status = "verified"
+    attempt.reviewed_by = admin.user_id
+    attempt.reviewed_at = now
+    attempt.decision_reason = "Student ID card approved by admin"
+    attempt.document_path = None          # the photo is deleted below
 
-        # Update student verification.
-        student.verification_status = "verified"
-        student.verification_method = "id_card"
-        student.verified_at = now
-        student.verification_valid_until = (
-            now + timedelta(days=settings.VERIFICATION_VALID_DAYS)
-        )
-        student.review_notes = None
+    student.verification_status = "verified"
+    student.verification_method = "id_card"
+    student.verified_at = now
+    student.verification_valid_until = verification_expiry(db, student)
+    student.review_notes = None
 
-        log_action(
-            db,
-            action="student_verified",
-            entity_type="student",
-            entity_id=student.student_id,
-            user_id=admin.user_id,
-            description="method=id_card; approved_by_admin",
-        )
+    log_action(db, action="student_verified", entity_type="student", entity_id=student.student_id,
+               user_id=admin.user_id, description=f"method=id_card; attempt={attempt.attempt_id}",
+               ip_address=_client_ip(request))
+    db.commit()
 
-        db.commit()
+    # Delete the ID photo only after the decision is safely saved.
+    delete_id_image(document_path)
 
-        return {
-            "message": "Student verification approved successfully",
-            "attempt_id": attempt.attempt_id,
-            "student_id": student.student_id,
-            "status": student.verification_status,
-        }
-
-    except Exception:
-        db.rollback()
-        raise
+    return {
+        "message": "Student verification approved successfully",
+        "attempt_id": attempt.attempt_id,
+        "student_id": student.student_id,
+        "status": student.verification_status,
+    }
 
 
 @router.post("/verifications/{attempt_id}/reject")
 def reject_verification(
     attempt_id: int,
     payload: VerificationRejectRequest,
-    admin: User = Depends(require_roles("admin")),
+    request: Request,
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    attempt = db.scalar(
-        select(VerificationAttempt)
-        .where(VerificationAttempt.attempt_id == attempt_id)
-        .with_for_update()
-    )
+    attempt, student = _lock_pending_attempt(db, attempt_id)
+    reason = payload.reason.strip()
+    document_path = attempt.document_path
 
-    if attempt is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Verification attempt not found",
-        )
+    attempt.status = "rejected"
+    attempt.reviewed_by = admin.user_id
+    attempt.reviewed_at = datetime.now(timezone.utc)
+    attempt.decision_reason = reason
+    attempt.document_path = None
 
-    if attempt.method != "id_card" or attempt.status != "under_review":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This verification attempt is not awaiting review",
-        )
+    student.verification_status = "rejected"
+    student.review_notes = reason          # shown to the student as rejection_reason
 
-    student = db.scalar(
-        select(Student)
-        .where(Student.student_id == attempt.student_id)
-        .with_for_update()
-    )
+    log_action(db, action="student_verification_rejected", entity_type="student",
+               entity_id=student.student_id, user_id=admin.user_id,
+               description=f"method=id_card; attempt={attempt.attempt_id}; reason={reason}",
+               ip_address=_client_ip(request))
+    db.commit()
 
-    if student is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Student not found",
-        )
+    delete_id_image(document_path)
 
-    now = datetime.now(timezone.utc)
+    return {
+        "message": "Student verification rejected",
+        "attempt_id": attempt.attempt_id,
+        "student_id": student.student_id,
+        "status": student.verification_status,
+        "reason": reason,
+    }
 
-    try:
-        attempt.status = "rejected"
-        attempt.reviewed_by = admin.user_id
-        attempt.reviewed_at = now
-        attempt.decision_reason = payload.reason.strip()
-
-        student.verification_status = "rejected"
-        student.review_notes = payload.reason.strip()
-        student.verification_method = "id_card"
-
-        log_action(
-            db,
-            action="student_verification_rejected",
-            entity_type="student",
-            entity_id=student.student_id,
-            user_id=admin.user_id,
-            description=f"method=id_card; reason={payload.reason.strip()}",
-        )
-
-        db.commit()
-
-        return {
-            "message": "Student verification rejected",
-            "attempt_id": attempt.attempt_id,
-            "student_id": student.student_id,
-            "status": student.verification_status,
-            "reason": student.review_notes,
-        }
-
-    except Exception:
-        db.rollback()
-        raise
 
 @router.get("/verifications/{attempt_id}/document")
 def view_verification_document(
     attempt_id: int,
-    admin: User = Depends(require_roles("admin")),
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     attempt = db.get(VerificationAttempt, attempt_id)
-
     if attempt is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Verification attempt not found",
-        )
-
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Verification attempt not found")
     if attempt.method != "id_card" or not attempt.document_path:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="ID card document not found",
-        )
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "ID card document not found")
 
     upload_dir = Path(settings.UPLOAD_DIR).resolve()
     document_path = Path(attempt.document_path).resolve()
 
-    # Ensure the requested file is inside the private upload directory.
+    # Only ever serve files from inside the private upload folder.
     if not document_path.is_relative_to(upload_dir):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid document path",
-        )
-
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Invalid document path")
     if not document_path.is_file():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Uploaded document is no longer available",
-        )
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Uploaded document is no longer available")
 
     return FileResponse(
         path=document_path,
-        media_type="image/jpeg",
-        filename="student_id_card.jpg",
+        media_type="image/png",            # id_storage saves every card as PNG
+        filename=f"id_card_{attempt.attempt_id}.png",
+        content_disposition_type="inline",        # show in the browser instead of downloading
+        headers={"Cache-Control": "no-store"},   # browsers must not keep a copy of an ID card
     )
