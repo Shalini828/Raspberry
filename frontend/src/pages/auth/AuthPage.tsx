@@ -18,7 +18,8 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
-import { UNIVERSITIES } from '@/data/mockData';
+import { INITIAL_STUDENTS, UNIVERSITIES } from '@/data/mockData';
+import { isApiMode } from '@/services/apiClient';
 import { useAppStore } from '@/store/useAppStore';
 import { UserRole } from '@/types';
 
@@ -37,6 +38,9 @@ const registerSchema = z.object({
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
+
+// API mode: password of the demo accounts created by backend/scripts/seed_demo.py
+const SEED_DEMO_PASSWORD = 'password123';
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export const AuthPage: React.FC = () => {
@@ -53,12 +57,31 @@ export const AuthPage: React.FC = () => {
   const selectStudentDemoAccount = useAppStore((s) => s.selectStudentDemoAccount);
   const loginAttendant = useAppStore((s) => s.loginAttendant);
   const loginAdmin = useAppStore((s) => s.loginAdmin);
+  const loginWithApi = useAppStore((s) => s.loginWithApi);
+  const apiMode = isApiMode();
+  const [signingIn, setSigningIn] = useState(false);
   const pantries = useAppStore((s) => s.pantries);
   const students = useAppStore((s) => s.students);
 
   const [attendantEmail, setAttendantEmail] = useState('ramesh.pantry@campuspantry.demo');
   const [attendantPantryId, setAttendantPantryId] = useState(pantries[0]?.id || '');
   const [adminEmail, setAdminEmail] = useState('kavya.ops@campuspantry.demo');
+  const [staffPassword, setStaffPassword] = useState(apiMode ? SEED_DEMO_PASSWORD : '');
+
+  /** API mode: real sign-in for any portal tab. */
+  const signInWithServer = async (role: UserRole, email: string, password: string) => {
+    setAuthError(null);
+    setSigningIn(true);
+    const res = await loginWithApi(role, email, password);
+    setSigningIn(false);
+    if (!res.success) {
+      setAuthError(res.message);
+      return;
+    }
+    if (role === 'student') navigate(res.verified ? '/student/home' : '/student/verification');
+    else if (role === 'attendant') navigate('/attendant/overview');
+    else navigate('/admin/overview');
+  };
 
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -87,6 +110,10 @@ export const AuthPage: React.FC = () => {
   }, [selectedUniId]);
 
   const onLoginSubmit = (values: LoginFormValues) => {
+    if (apiMode) {
+      void signInWithServer('student', values.email, values.password);
+      return;
+    }
     setAuthError(null);
     const res = loginStudent(values.email, values.password);
     if (!res.success) {
@@ -171,7 +198,7 @@ export const AuthPage: React.FC = () => {
                         : 'Register with your university and hostel details'}
                     </p>
                   </div>
-                  <button
+                  {!apiMode && <button
                     type="button"
                     onClick={() => {
                       setAuthMode(authMode === 'login' ? 'register' : 'login');
@@ -180,7 +207,7 @@ export const AuthPage: React.FC = () => {
                     className="text-xs font-bold text-brand-orange-hover hover:underline"
                   >
                     {authMode === 'login' ? 'New student? Register' : 'Already registered? Sign In'}
-                  </button>
+                  </button>}
                 </div>
 
                 {authError && (
@@ -208,8 +235,8 @@ export const AuthPage: React.FC = () => {
                       error={loginForm.formState.errors.password?.message}
                       {...loginForm.register('password')}
                     />
-                    <Button type="submit" size="lg" className="w-full">
-                      Sign In to Campus Pantry
+                    <Button type="submit" size="lg" className="w-full" disabled={signingIn}>
+                      {signingIn ? 'Signing in…' : 'Sign In to Campus Pantry'}
                     </Button>
                   </form>
                 ) : (
@@ -289,18 +316,40 @@ export const AuthPage: React.FC = () => {
                   onChange={(e) => setAttendantEmail(e.target.value)}
                   leftIcon={<Mail className="h-4 w-4" />}
                 />
-                <Select
-                  label="Assigned Pantry Counter"
-                  value={attendantPantryId}
-                  onChange={(e) => setAttendantPantryId(e.target.value)}
-                  options={pantries
-                    .filter((p) => p.status !== 'maintenance')
-                    .map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
-                />
+                {apiMode && (
+                  <Input
+                    label="Password"
+                    type="password"
+                    value={staffPassword}
+                    onChange={(e) => setStaffPassword(e.target.value)}
+                    leftIcon={<Lock className="h-4 w-4" />}
+                  />
+                )}
+                {authError && (
+                  <div role="alert" aria-live="assertive" className="flex items-start gap-2 rounded-xl border border-red-200 bg-status-danger-bg p-3 text-xs font-medium text-status-danger">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{authError}</span>
+                  </div>
+                )}
+                {!apiMode && (
+                  <Select
+                    label="Assigned Pantry Counter"
+                    value={attendantPantryId}
+                    onChange={(e) => setAttendantPantryId(e.target.value)}
+                    options={pantries
+                      .filter((p) => p.status !== 'maintenance')
+                      .map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
+                  />
+                )}
                 <Button
                   size="lg"
                   className="w-full"
+                  disabled={signingIn}
                   onClick={() => {
+                    if (apiMode) {
+                      void signInWithServer('attendant', attendantEmail, staffPassword);
+                      return;
+                    }
                     loginAttendant(attendantEmail, attendantPantryId);
                     navigate('/attendant/overview');
                   }}
@@ -326,10 +375,30 @@ export const AuthPage: React.FC = () => {
                   onChange={(e) => setAdminEmail(e.target.value)}
                   leftIcon={<Mail className="h-4 w-4" />}
                 />
+                {apiMode && (
+                  <Input
+                    label="Password"
+                    type="password"
+                    value={staffPassword}
+                    onChange={(e) => setStaffPassword(e.target.value)}
+                    leftIcon={<Lock className="h-4 w-4" />}
+                  />
+                )}
+                {authError && (
+                  <div role="alert" aria-live="assertive" className="flex items-start gap-2 rounded-xl border border-red-200 bg-status-danger-bg p-3 text-xs font-medium text-status-danger">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{authError}</span>
+                  </div>
+                )}
                 <Button
                   size="lg"
                   className="w-full"
+                  disabled={signingIn}
                   onClick={() => {
+                    if (apiMode) {
+                      void signInWithServer('admin', adminEmail, staffPassword);
+                      return;
+                    }
                     loginAdmin(adminEmail);
                     navigate('/admin/overview');
                   }}
@@ -354,11 +423,16 @@ export const AuthPage: React.FC = () => {
               </p>
 
               <div className="mt-4 space-y-2.5">
-                {students.slice(0, 3).map((stu) => (
+                {(apiMode ? INITIAL_STUDENTS : students).slice(0, 3).map((stu) => (
                   <button
                     key={stu.id}
                     type="button"
+                    disabled={signingIn}
                     onClick={() => {
+                      if (apiMode) {
+                        void signInWithServer('student', stu.email, SEED_DEMO_PASSWORD);
+                        return;
+                      }
                       selectStudentDemoAccount(stu.id);
                       if (stu.verificationStatus === 'verified') {
                         navigate('/student/home');
@@ -391,7 +465,11 @@ export const AuthPage: React.FC = () => {
             <div className="rounded-2xl border border-ink-primary bg-ink-primary p-6 text-white shadow-soft">
               <h4 className="text-sm font-bold">FastAPI-Ready Architecture</h4>
               <p className="mt-1.5 text-xs leading-relaxed text-white/75">
-                All auth, pantry validation, inventory deduction, and receipt verification workflows currently run on a local mock service layer persisted in <code className="rounded bg-white/15 px-1">localStorage</code>, ready for FastAPI + JWT integration.
+                {apiMode ? (
+                  <>Connected to the FastAPI backend. Sign-in, pantries, catalogue, stock and offers come from the server; demo accounts are created by <code className="rounded bg-white/15 px-1">scripts/seed_demo.py</code> (password <code className="rounded bg-white/15 px-1">{SEED_DEMO_PASSWORD}</code>).</>
+                ) : (
+                  <>All auth, pantry validation, inventory deduction, and receipt verification workflows currently run on a local mock service layer persisted in <code className="rounded bg-white/15 px-1">localStorage</code>, ready for FastAPI + JWT integration.</>
+                )}
               </p>
             </div>
           </div>

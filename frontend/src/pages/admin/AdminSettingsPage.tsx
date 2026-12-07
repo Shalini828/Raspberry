@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RefreshCw, Server, ShieldAlert } from 'lucide-react';
 import { API_CONFIG } from '@/services/apiClient';
 import { useAppStore } from '@/store/useAppStore';
+import { isApiMode } from '@/services/apiClient';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -59,6 +60,8 @@ export const AdminSettingsPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <Button
             variant="danger"
+            disabled={isApiMode()}
+            title={isApiMode() ? 'Connected to the server: demo data is not stored in this browser.' : undefined}
             leftIcon={<RefreshCw className="h-4 w-4" />}
             onClick={() => {
               if (!window.confirm('Reset all local prototype data to its initial demo state?')) return;

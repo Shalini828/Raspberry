@@ -193,5 +193,68 @@ There are 13 tests, covering scanning, stock-in, expired stock, adjustments, rec
 ## Not done yet (good next steps)
 
 - **Per-pantry scoping for pantry managers:** a pantry manager can currently manage every pantry. Once the attendant assignment table exists, `managed_pantry_ids` in `pantry_service.py` can use it for managers too.
-- **Seed data:** a script that loads the frontend's mock pantries, products and bundles into the database would make the demo work against the real API.
 - **Scheduled alerts:** call `POST /admin/alerts/notify` from a cron job. It's safe to repeat, because it skips alerts that already have an unread notification.
+
+## Running the frontend against this backend (API mode)
+
+The frontend has two modes. `mock` (the default) uses the demo data in the browser, as before. `api` uses this backend for sign-in, pantries, QR scanning, the catalogue, inventory and offers.
+
+1. Start the backend:
+
+   ```bash
+   cd backend
+   alembic upgrade head
+   python scripts/seed_demo.py      # once: loads the frontend's demo pantries, products, stock and offers
+   uvicorn app.main:app --reload --port 8000
+   ```
+
+   `CORS_ORIGINS` in `backend/.env` must include the frontend's address, for example `http://localhost:5173`.
+
+2. Create `frontend/.env.local` (git ignores it) and start the frontend:
+
+   ```
+   VITE_APP_MODE=api
+   VITE_API_BASE_URL=http://localhost:8000/api/v1
+   ```
+
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+
+3. Sign in with a seeded account. All of them use the password `password123` (local demo only):
+
+   | Account | Role |
+   | --- | --- |
+   | arjun.sharma@gbu.ac.in | student, verified (can shop) |
+   | ananya.verma@gbu.ac.in | student, pending verification |
+   | rohan.mehta@gbu.ac.in | student, rejected |
+   | kavya.ops@campuspantry.demo | admin |
+   | ramesh.pantry@campuspantry.demo | attendant |
+
+### What is connected
+
+| Screen | Backend calls |
+| --- | --- |
+| Sign-in (all three tabs) | `POST /auth/login`, `GET /auth/me` |
+| Startup (university list) | `GET /universities` |
+| Student home, pantry list | `GET /pantries` |
+| QR scan and manual code | `POST /pantries/scan` (accepts `SCP-PANTRY:<token>`, a bare code, or the old `SCP:PANTRY:<code>`) |
+| Explore pantry | `GET /pantries/{id}/products`, `GET /pantries/{id}/offers` |
+| Admin overview, pantries, products, inventory, offers | `/admin/pantries`, `/admin/products`, `/admin/inventory`, `/admin/offers`, `/admin/alerts` |
+| Admin "Available" edit | `POST /admin/inventory/{id}/reconcile` (logged as a stock count) |
+| Admin "Restock +20" | `POST /admin/inventory/{id}/stock-in` (new batch, expires in 90 days) |
+| Admin "Fresh Batch" | `write-off-expired`, then `stock-in` |
+
+The code is in `frontend/src/services/api/` (`backend2Api.ts` maps server data to the frontend's existing types, so pages barely changed), `frontend/src/services/apiClient.ts` and the API branches in `frontend/src/store/useAppStore.ts`.
+
+### Known limits in API mode
+
+- **Orders, payments, receipts, attendant handover and analytics** still use the in-browser demo flow (Person 3's APIs).
+- **Student registration and ID verification** are not wired: use the seeded accounts (Person 1's APIs).
+- **Attendants see no pantries** until assignments exist: `attendant_pantry_ids` in `pantry_service.py` still returns an empty set, so the console shows "No pantries are assigned".
+- **Reloading the page signs you out.** The token is kept in memory only, on purpose, not in local storage.
+- **Expiry dates are per batch,** so the admin inventory expiry field is read-only. New stock gets its date from Restock or Fresh Batch.
+- **An offer's discount type** can't be changed after it is created (the update API ignores it).
+- **Deleting** a pantry, product or offer deactivates it, as the API does.
+- The "Product bundles" section still treats bundles as products in the "Student bundles" category. The component-based bundle API (`/admin/bundles`) is not used yet.

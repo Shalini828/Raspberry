@@ -3,6 +3,7 @@ import { Edit2, Plus, Power, Search, Trash2 } from 'lucide-react';
 import { Product } from '@/types';
 import { PRODUCT_CATEGORIES, ProductCategory } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
+import { isApiMode } from '@/services/apiClient';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -28,8 +29,11 @@ export const AdminProductsPage: React.FC = () => {
     .reduce((sum, row) => sum + row.availableQty, 0);
 
   const handleDelete = (product: Product) => {
-    if (window.confirm(`Delete ${product.name} and its inventory records? This cannot be undone.`)) {
-      deleteProduct(product.id);
+    const question = isApiMode()
+      ? `Deactivate ${product.name}? It disappears from every pantry; past orders keep referring to it.`
+      : `Delete ${product.name} and its inventory records? This cannot be undone.`;
+    if (window.confirm(question)) {
+      void deleteProduct(product.id);
     }
   };
 
@@ -211,9 +215,9 @@ export const AdminProductsPage: React.FC = () => {
         editingProduct={editing}
         onSave={(data, initialStock) => {
           if (editing) {
-            updateProduct(editing.id, data);
+            void updateProduct(editing.id, data);
           } else {
-            addProduct(data, initialStock);
+            void addProduct(data, initialStock);
           }
         }}
       />

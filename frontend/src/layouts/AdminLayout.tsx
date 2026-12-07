@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { ApiStatusBanner } from '@/components/common/ApiStatusBanner';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
@@ -210,6 +211,7 @@ export const AdminLayout: React.FC = () => {
           </header>
 
           <MobilePageContainer className="!py-4 sm:!py-6">
+            <ApiStatusBanner />
             <Outlet />
           </MobilePageContainer>
         </div>

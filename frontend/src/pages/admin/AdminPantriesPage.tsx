@@ -3,6 +3,7 @@ import { Clock, Edit2, MapPin, Plus, QrCode, Trash2 } from 'lucide-react';
 import { UNIVERSITIES } from '@/data/mockData';
 import { Pantry } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
+import { isApiMode } from '@/services/apiClient';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -113,8 +114,9 @@ export const AdminPantriesPage: React.FC = () => {
                   onClick={() =>
                     {
                       const nextStatus = pantry.status === 'open' ? 'closed' : 'open';
-                      updatePantry(pantry.id, { status: nextStatus });
-                      setActionMessage(pantry.name + (nextStatus === 'open' ? ' reopened.' : ' closed.'));
+                      void updatePantry(pantry.id, { status: nextStatus }).then((ok) => {
+                        if (ok) setActionMessage(pantry.name + (nextStatus === 'open' ? ' reopened.' : ' closed.'));
+                      });
                     }
                   }
                 >
@@ -124,9 +126,13 @@ export const AdminPantriesPage: React.FC = () => {
                   type="button"
                   aria-label={`Delete ${pantry.name}`}
                   onClick={() => {
-                    if (window.confirm('Delete ' + pantry.name + '? Its inventory and active cart items will also be removed.')) {
-                      deletePantry(pantry.id);
-                      setActionMessage(pantry.name + ' deleted.');
+                    const question = isApiMode()
+                      ? 'Deactivate ' + pantry.name + '? Students will no longer see it; its stock and order history are kept.'
+                      : 'Delete ' + pantry.name + '? Its inventory and active cart items will also be removed.';
+                    if (window.confirm(question)) {
+                      void deletePantry(pantry.id).then((ok) => {
+                        if (ok) setActionMessage(pantry.name + (isApiMode() ? ' deactivated.' : ' deleted.'));
+                      });
                     }
                   }}
                   className="touch-target rounded-lg text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"
@@ -145,11 +151,13 @@ export const AdminPantriesPage: React.FC = () => {
         editingPantry={editingPantry}
         onSave={(data) => {
           if (editingPantry) {
-            updatePantry(editingPantry.id, data);
-            setActionMessage(data.name + ' updated.');
+            void updatePantry(editingPantry.id, data).then((ok) => {
+              if (ok) setActionMessage(data.name + ' updated.');
+            });
           } else {
-            addPantry(data);
-            setActionMessage(data.name + ' created.');
+            void addPantry(data).then((ok) => {
+              if (ok) setActionMessage(data.name + ' created.');
+            });
           }
         }}
       />
