@@ -218,18 +218,39 @@ def registry_student(db):
 
     return student
 
+import shutil
+
+import pytesseract
+
+
+def _tesseract_available() -> bool:
+    try:
+        pytesseract.get_tesseract_version()
+        return True
+    except pytesseract.TesseractNotFoundError:
+        return False
+
+
+def _load_font(size: int):
+    from PIL import ImageFont
+    # Arial on Windows, DejaVu on Linux; otherwise Pillow's built-in font (Pillow 10.1+ supports size)
+    for path in ("C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+@pytest.mark.skipif(not _tesseract_available(), reason="Tesseract OCR is not installed")
 def test_extract_id_card_text(tmp_path):
     image_path = tmp_path / "college_id.jpg"
 
     image = Image.new("RGB", (1600, 500), color="white")
-    from PIL import ImageDraw, ImageFont
+    from PIL import ImageDraw
 
     draw = ImageDraw.Draw(image)
-
-    font = ImageFont.truetype(
-        "C:/Windows/Fonts/arial.ttf",
-        65,
-    )
+    font = _load_font(65)
 
     draw.text((80, 80), "Name: Rahul Sharma", fill="black", font=font)
     draw.text(
