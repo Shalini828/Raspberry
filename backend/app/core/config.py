@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     JWT_AUDIENCE: str = "campus-pantry-app"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # --- Payment webhook security ---
+    PAYMENT_WEBHOOK_SECRET: str | None = None
+
     # --- Student verification ---
     OTP_EXPIRE_MINUTES: int = 10
     OTP_MAX_ATTEMPTS: int = 5

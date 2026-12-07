@@ -24,7 +24,8 @@ from app.database.connection import SessionLocal
 from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.services.reservation_service import expire_reservations
-
+from app.services.payment_service import process_payment
+from app.models.payment import Payment
 @pytest.fixture
 def db():
     """
@@ -626,3 +627,186 @@ def test_expired_reservation_is_not_released_twice(db, order_test_data):
     assert data["inventory"].available_quantity == 10
     assert data["inventory"].reserved_quantity == 0
     assert len(transactions_after) == 1
+
+
+def test_successful_payment_confirms_order(db, order_test_data):
+    data = order_test_data
+
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    payment = process_payment(
+        db=db,
+        order_id=order.order_id,
+        payment_method="upi",
+        simulate_success=True,
+    )
+
+    db.refresh(order)
+
+    assert payment.status == "success"
+    assert payment.amount == Decimal("50.00")
+    assert payment.transaction_id.startswith("SIM-")
+    assert order.status == "confirmed"
+
+
+def test_failed_payment_keeps_order_pending(db, order_test_data):
+    data = order_test_data
+
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    payment = process_payment(
+        db=db,
+        order_id=order.order_id,
+        payment_method="upi",
+        simulate_success=False,
+    )
+
+    db.refresh(order)
+
+    assert payment.status == "failed"
+    assert payment.failure_reason is not None
+    assert order.status == "pending"
+
+
+def test_failed_payment_can_be_retried(db, order_test_data):
+    data = order_test_data
+
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    first_payment = process_payment(
+        db=db,
+        order_id=order.order_id,
+        payment_method="upi",
+        simulate_success=False,
+    )
+
+    second_payment = process_payment(
+        db=db,
+        order_id=order.order_id,
+        payment_method="card",
+        simulate_success=True,
+    )
+
+    db.refresh(order)
+
+    assert first_payment.status == "failed"
+    assert second_payment.status == "success"
+    assert order.status == "confirmed"
+
+
+def test_expired_order_cannot_be_paid(db, order_test_data):
+    data = order_test_data
+
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    order.reservation_expires_at = (
+        datetime.now(timezone.utc) - timedelta(minutes=1)
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="reservation has expired"):
+        process_payment(
+            db=db,
+            order_id=order.order_id,
+            payment_method="upi",
+        )
+
+    assert db.execute(
+        select(Payment).where(Payment.order_id == order.order_id)
+    ).scalars().all() == []
+
+
+def test_order_cannot_be_paid_twice(db, order_test_data):
+    data = order_test_data
+
+    order = create_order(
+        db=db,
+        student_id=data["student"].student_id,
+        pantry_id=data["pantry"].pantry_id,
+        items=[
+            type(
+                "OrderItemInput",
+                (),
+                {
+                    "product_id": data["product"].product_id,
+                    "quantity": 2,
+                },
+            )()
+        ],
+    )
+
+    process_payment(
+        db=db,
+        order_id=order.order_id,
+        payment_method="upi",
+        simulate_success=True,
+    )
+
+    with pytest.raises(ValueError, match="status is confirmed"):
+        process_payment(
+            db=db,
+            order_id=order.order_id,
+            payment_method="card",
+        )
+
+    payments = db.execute(
+        select(Payment).where(Payment.order_id == order.order_id)
+    ).scalars().all()
+
+    assert len(payments) == 1
