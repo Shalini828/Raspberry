@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.routers import (
+    admin,
     alerts,
     auth,
     inventory,
@@ -51,6 +52,7 @@ app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(universities.router, prefix=API_PREFIX)
 app.include_router(students.router, prefix=API_PREFIX)
 app.include_router(payments.router, prefix=API_PREFIX)
+app.include_router(admin.router, prefix=API_PREFIX)
 
 # Backend 2: pantries, catalogue, inventory, alerts, suppliers, offers
 app.include_router(pantries.router, prefix=API_PREFIX)
