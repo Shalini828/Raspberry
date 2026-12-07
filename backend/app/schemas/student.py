@@ -101,3 +101,9 @@ class EmailOtpRequestResponse(BaseModel):
 
 class EmailOtpConfirmRequest(BaseModel):
     otp: str = Field(pattern=r"^\d{6}$", description="6-digit code from the email")
+
+class IdCardVerificationResponse(BaseModel):
+    status: str                    # verified | under_review | rejected
+    message: str
+    match_score: float | None = None
+    attempts_remaining: int    

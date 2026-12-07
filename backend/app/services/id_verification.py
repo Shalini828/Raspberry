@@ -1,0 +1,78 @@
+from datetime import datetime, time, timedelta, timezone
+
+from fastapi import HTTPException, UploadFile, status
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.models.student import Student
+from app.models.verification_attempt import VerificationAttempt
+from app.services.audit import log_action
+from app.services.id_matching import match_id_card
+from app.services.id_storage import delete_id_image, read_and_validate_id_image, save_id_image
+from app.services.ocr import extract_text
+
+
+def verify_with_id_card(db: Session, student: Student, file: UploadFile,
+                        ip_address: str | None = None) -> VerificationAttempt:
+    # 1. Validate the file BEFORE counting an attempt: a broken upload shouldn't cost one.
+    image = read_and_validate_id_image(file)
+
+    # 2. Lock this student's row: two uploads at the same moment can't both pass the attempt check.
+    db.refresh(student, with_for_update=True)
+
+    if student.verification_status == "verified":
+        raise HTTPException(status.HTTP_409_CONFLICT, "You are already verified")
+    if student.verification_status == "under_review":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your ID card is already waiting for manual review")
+    if student.verification_attempts >= settings.MAX_VERIFICATION_ATTEMPTS:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            "No verification attempts left. Please contact the pantry admin.")
+
+    student.verification_attempts += 1
+    is_last_attempt = student.verification_attempts >= settings.MAX_VERIFICATION_ATTEMPTS
+
+    result = match_id_card(db, student, extract_text(image))
+
+    # Never lock a real student out automatically: the last failed attempt goes to a human.
+    if result.decision == "rejected" and is_last_attempt and result.appealable:
+        result.decision = "under_review"
+        result.reason = "Automatic check failed on your last attempt; sent for manual review"
+
+    # Keep the photo ONLY if an admin has to look at it.
+    path = save_id_image(image, student.student_id) if result.decision == "under_review" else None
+
+    db.add(attempt := VerificationAttempt(
+        student_id=student.student_id,
+        method="id_card",
+        status=result.decision,
+        extracted_data=result.extracted or None,
+        match_score=result.score,
+        decision_reason=result.reason,
+        document_path=path,
+    ))
+
+    student.verification_status = result.decision
+    student.review_notes = result.reason      # shown to the student only when rejected
+    if result.decision == "verified":
+        now = datetime.now(timezone.utc)
+        valid_until = now + timedelta(days=settings.VERIFICATION_VALID_DAYS)
+        if result.valid_until:   # never beyond the end of their course
+            course_end = datetime.combine(result.valid_until, time.max, tzinfo=timezone.utc)
+            valid_until = min(valid_until, course_end)
+        student.verification_method = "id_card"
+        student.verified_at = now
+        student.verification_valid_until = valid_until
+        student.review_notes = None
+
+    log_action(db, action=f"id_verification_{result.decision}", entity_type="student",
+               entity_id=student.student_id, user_id=student.user_id,
+               description=result.reason, ip_address=ip_address)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        delete_id_image(path)   # don't leave an orphan file if the DB write failed
+        raise
+
+    db.refresh(attempt)
+    return attempt

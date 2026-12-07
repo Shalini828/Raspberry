@@ -38,3 +38,4 @@ __pycache__/
 htmlcov/
 uploads/
 *.tsbuildinfo
+backend/test_id_card*.png
