@@ -46,12 +46,21 @@ def _alert_item(row) -> StockAlertItem:
     )
 
 
-def get_alerts(db: Session, pantry_id: int | None = None, limit: int = 100) -> AlertsResponse:
+def get_alerts(
+    db: Session,
+    pantry_id: int | None = None,
+    limit: int = 100,
+    *,
+    pantry_ids: set[int] | None = None,
+) -> AlertsResponse:
+    """pantry_ids limits results to those pantries (None = all), e.g. an attendant's assigned pantries."""
     now = utcnow()
     q = overview_query(now)
     base = q.stmt.where(Product.is_active.is_(True), Pantry.is_active.is_(True))
     if pantry_id is not None:
         base = base.where(Inventory.pantry_id == pantry_id)
+    if pantry_ids is not None:
+        base = base.where(Inventory.pantry_id.in_(pantry_ids))
 
     def fetch(*conditions, order_by):
         rows = db.execute(base.where(*conditions).order_by(*order_by).limit(limit)).all()
@@ -80,6 +89,8 @@ def get_alerts(db: Session, pantry_id: int | None = None, limit: int = 100) -> A
     )
     if pantry_id is not None:
         stmt = stmt.where(Inventory.pantry_id == pantry_id)
+    if pantry_ids is not None:
+        stmt = stmt.where(Inventory.pantry_id.in_(pantry_ids))
     discrepancies = [
         DiscrepancyItem(
             transaction_id=tx.transaction_id,
