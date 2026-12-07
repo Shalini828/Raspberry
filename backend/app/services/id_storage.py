@@ -11,7 +11,8 @@ ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 # A tiny file can claim to be a 50,000 x 50,000 image and eat all RAM when opened
 # (a "decompression bomb"). 25 MP is plenty for a phone photo of an ID card.
-Image.MAX_IMAGE_PIXELS = 25_000_000
+MAX_PIXELS = 25_000_000
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS   # Pillow only *errors* above 2x this, so we also check below
 
 
 def _upload_dir() -> Path:
@@ -28,21 +29,41 @@ def read_and_validate_id_image(file: UploadFile) -> Image.Image:
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "The uploaded file is empty")
     if len(data) > max_bytes:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE,
                             f"Image must be under {settings.MAX_UPLOAD_MB} MB")
 
     # Check the file's real content, not its name or the Content-Type the client claims.
     try:
         Image.open(io.BytesIO(data)).verify()   # cheap integrity check...
         image = Image.open(io.BytesIO(data))     # ...but verify() makes the object unusable, so reopen
-        image.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "The file is not a valid image")
 
     if image.format not in ALLOWED_FORMATS:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Upload a JPEG, PNG or WEBP image")
 
+    # open() only reads the header, so check the size BEFORE decoding the pixels into memory
+    width, height = image.size
+    if width * height > MAX_PIXELS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Image resolution is too large")
+
+    try:
+        image.load()
+    except (OSError, Image.DecompressionBombError):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The file is not a valid image")
+
     image = ImageOps.exif_transpose(image)   # phone photos are often stored sideways
+    return _flatten_to_rgb(image)
+
+
+def _flatten_to_rgb(image: Image.Image) -> Image.Image:
+    """convert("RGB") turns transparent pixels BLACK, so black text on a transparent
+    PNG would vanish for OCR. Paste onto white first."""
+    if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
+        rgba = image.convert("RGBA")
+        background = Image.new("RGB", rgba.size, "white")
+        background.paste(rgba, mask=rgba.getchannel("A"))
+        return background
     return image.convert("RGB")
 
 
