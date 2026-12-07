@@ -10,6 +10,9 @@ import {
   QrCode,
 } from 'lucide-react';
 import { pantryService } from '@/services/pantryService';
+import { isApiMode, normalizeApiError } from '@/services/apiClient';
+import { backend2Api } from '@/services/api/backend2Api';
+import { Pantry } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -52,15 +55,42 @@ export const QrScannerPage: React.FC = () => {
     };
   }, []);
 
-  const handleValidateAndNavigate = (rawValue: string): boolean => {
+  /** Resolves the pantry for scanned/typed text: the server checks it in API mode, the demo data otherwise. */
+  const resolvePantry = async (rawValue: string): Promise<Pantry | null> => {
+    if (!isApiMode()) {
+      const res = pantryService.validatePantryQr(rawValue, pantries, student);
+      if (!res.success || !res.data) {
+        setScanError(res.message || 'Unable to validate pantry QR.');
+        return null;
+      }
+      return res.data;
+    }
+    if (!rawValue.trim()) {
+      setScanError('Enter the pantry code printed below the QR poster.');
+      return null;
+    }
+    try {
+      // The server checks the code, the student's campus and verification, and that the pantry is active.
+      const pantry = await backend2Api.scanPantry(rawValue);
+      if (!useAppStore.getState().pantries.some((p) => p.id === pantry.id)) {
+        useAppStore.setState((state) => ({ pantries: [...state.pantries, pantry] }));
+      }
+      if (pantry.status !== 'open') {
+        setScanError(`"${pantry.name}" is closed right now (${pantry.operatingHours}). Please choose another nearby pantry.`);
+        return null;
+      }
+      return pantry;
+    } catch (err) {
+      setScanError(normalizeApiError(err).message);
+      return null;
+    }
+  };
+
+  const handleValidateAndNavigate = async (rawValue: string): Promise<boolean> => {
     setScanError(null);
     setScanSuccess(null);
-    const res = pantryService.validatePantryQr(rawValue, pantries, student);
-    if (!res.success || !res.data) {
-      setScanError(res.message || 'Unable to validate pantry QR.');
-      return false;
-    }
-    const pantry = res.data;
+    const pantry = await resolvePantry(rawValue);
+    if (!pantry) return false;
     setScanSuccess(`Verified: ${pantry.name} (${pantry.code}). Opening catalogue...`);
     selectPantry(pantry.id);
     void stopCamera();
@@ -84,7 +114,9 @@ export const QrScannerPage: React.FC = () => {
         (decodedText) => {
           if (scanInProgressRef.current) return;
           scanInProgressRef.current = true;
-          if (!handleValidateAndNavigate(decodedText)) scanInProgressRef.current = false;
+          void handleValidateAndNavigate(decodedText).then((ok) => {
+            if (!ok) scanInProgressRef.current = false;
+          });
         },
         () => {
           // Ignore per-frame decode misses
@@ -103,7 +135,7 @@ export const QrScannerPage: React.FC = () => {
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    handleValidateAndNavigate(manualCode);
+    void handleValidateAndNavigate(manualCode);
   };
 
   return (
@@ -209,7 +241,7 @@ export const QrScannerPage: React.FC = () => {
                     size="sm"
                     variant={isOpen && isSameUni ? 'primary' : 'outline'}
                     className="mt-3 w-full"
-                    onClick={() => handleValidateAndNavigate(p.qrValue)}
+                    onClick={() => void handleValidateAndNavigate(p.qrValue)}
                   >
                     Simulate Scan
                   </Button>

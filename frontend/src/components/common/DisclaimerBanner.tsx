@@ -1,5 +1,6 @@
 import React from 'react';
 import { Info } from 'lucide-react';
+import { isApiMode } from '@/services/apiClient';
 
 export const DisclaimerBanner: React.FC = () => {
   return (
@@ -7,7 +8,9 @@ export const DisclaimerBanner: React.FC = () => {
       <span className="inline-flex items-center gap-1.5">
         <Info className="h-3.5 w-3.5 shrink-0 text-brand-orange-hover" />
         <span>
-          Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data; not an official Swiggy app.
+          {isApiMode()
+            ? 'Independent Prototype — connected to the Campus Pantry server. Pantries, stock and offers are live; orders and payments are still simulated. Not an official Swiggy app.'
+            : 'Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data; not an official Swiggy app.'}
         </span>
       </span>
     </div>

@@ -10,6 +10,7 @@ import {
   User,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { ApiStatusBanner } from '@/components/common/ApiStatusBanner';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
@@ -104,7 +105,8 @@ export const StudentLayout: React.FC = () => {
       </header>
 
       <MobilePageContainer withBottomNavigation>
-        <Outlet />
+        <ApiStatusBanner />
+            <Outlet />
       </MobilePageContainer>
 
       <BottomNavigation

@@ -1,0 +1,1796 @@
+{
+  "universities": [
+    {
+      "id": "gbu",
+      "name": "Gautam Buddha University",
+      "shortName": "GBU Greater Noida",
+      "city": "Greater Noida, UP",
+      "emailDomain": "gbu.ac.in",
+      "hostels": [
+        {
+          "id": "gbu-viv",
+          "name": "Swami Vivekananda Hostel",
+          "blockCode": "Boys Block A",
+          "universityId": "gbu"
+        },
+        {
+          "id": "gbu-ary",
+          "name": "Aryabhatta Hostel",
+          "blockCode": "Boys Block B",
+          "universityId": "gbu"
+        },
+        {
+          "id": "gbu-kab",
+          "name": "Sant Kabir Hostel",
+          "blockCode": "Boys Block C",
+          "universityId": "gbu"
+        },
+        {
+          "id": "gbu-sbp",
+          "name": "Savitri Bai Phule Hostel",
+          "blockCode": "Girls Block A",
+          "universityId": "gbu"
+        },
+        {
+          "id": "gbu-rlb",
+          "name": "Rani Laxmi Bai Hostel",
+          "blockCode": "Girls Block B",
+          "universityId": "gbu"
+        }
+      ]
+    },
+    {
+      "id": "amity",
+      "name": "Amity University Noida",
+      "shortName": "Amity Noida",
+      "city": "Noida, UP",
+      "emailDomain": "amity.edu",
+      "hostels": [
+        {
+          "id": "amu-h1",
+          "name": "Amity Hostel H-1",
+          "blockCode": "Block H1",
+          "universityId": "amity"
+        },
+        {
+          "id": "amu-h3",
+          "name": "Amity Hostel H-3",
+          "blockCode": "Block H3",
+          "universityId": "amity"
+        }
+      ]
+    }
+  ],
+  "pantries": [
+    {
+      "id": "pantry-gbu-viv",
+      "code": "GBU-VIV-01",
+      "name": "Vivekananda Hostel Pantry",
+      "universityId": "gbu",
+      "hostelId": "gbu-viv",
+      "location": "Ground Floor Lobby, Swami Vivekananda Hostel",
+      "operatingHours": "7:00 AM – 2:30 AM",
+      "status": "open",
+      "attendantName": "Ramesh Kumar",
+      "distanceLabel": "Inside Hostel Lobby",
+      "qrValue": "SCP:PANTRY:GBU-VIV-01"
+    },
+    {
+      "id": "pantry-gbu-ary",
+      "code": "GBU-ARY-02",
+      "name": "Aryabhatta Night Pantry",
+      "universityId": "gbu",
+      "hostelId": "gbu-ary",
+      "location": "Common Room Wing, Aryabhatta Hostel",
+      "operatingHours": "8:00 AM – 3:00 AM",
+      "status": "open",
+      "attendantName": "Suresh Yadav",
+      "distanceLabel": "2 min walk",
+      "qrValue": "SCP:PANTRY:GBU-ARY-02"
+    },
+    {
+      "id": "pantry-gbu-lib",
+      "code": "GBU-LIB-03",
+      "name": "Bodhisattva Library Express",
+      "universityId": "gbu",
+      "location": "Reading Hall Annex, Central Library",
+      "operatingHours": "9:00 AM – 11:30 PM",
+      "status": "open",
+      "attendantName": "Priya Verma",
+      "distanceLabel": "4 min walk",
+      "qrValue": "SCP:PANTRY:GBU-LIB-03"
+    },
+    {
+      "id": "pantry-gbu-sbp",
+      "code": "GBU-SBP-04",
+      "name": "Savitri Bai Phule Pantry",
+      "universityId": "gbu",
+      "hostelId": "gbu-sbp",
+      "location": "Atrium Counter, Savitri Bai Phule Hostel",
+      "operatingHours": "7:00 AM – 2:00 AM",
+      "status": "open",
+      "attendantName": "Meena Sharma",
+      "distanceLabel": "5 min walk",
+      "qrValue": "SCP:PANTRY:GBU-SBP-04"
+    },
+    {
+      "id": "pantry-gbu-spt",
+      "code": "GBU-SPT-05",
+      "name": "Indoor Stadium Kiosk",
+      "universityId": "gbu",
+      "location": "Gate 2, GBU Indoor Sports Complex",
+      "operatingHours": "6:30 AM – 9:00 PM",
+      "status": "maintenance",
+      "attendantName": "Vikram Singh",
+      "distanceLabel": "8 min walk",
+      "qrValue": "SCP:PANTRY:GBU-SPT-05"
+    },
+    {
+      "id": "pantry-amu-h1",
+      "code": "AMU-H1-01",
+      "name": "Amity H-1 Campus Pantry",
+      "universityId": "amity",
+      "hostelId": "amu-h1",
+      "location": "Ground Floor, Amity H-1 Block",
+      "operatingHours": "7:00 AM – 2:00 AM",
+      "status": "open",
+      "attendantName": "Deepak Negi",
+      "distanceLabel": "Other Campus",
+      "qrValue": "SCP:PANTRY:AMU-H1-01"
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-bundle-midnight",
+      "sku": "BND-MID-69",
+      "name": "Midnight Munchies",
+      "brand": "Campus Bundle",
+      "category": "Student bundles",
+      "description": "Maggi 2-Min Masala + Lay’s Classic Salted + Sting Energy 250ml. Built for 1 AM hostel cravings.",
+      "mrp": 85,
+      "sellingPrice": 69,
+      "taxRatePercent": 5,
+      "unit": "3 items combo",
+      "isActive": true,
+      "isFeatured": true,
+      "isBundle": true,
+      "bundleItems": [
+        "Maggi Masala (70g)",
+        "Lay’s Classic Salted (50g)",
+        "Sting Energy (250ml)"
+      ],
+      "tags": [
+        "Best Seller",
+        "Hostel Favorite"
+      ]
+    },
+    {
+      "id": "prod-bundle-breakfast",
+      "sku": "BND-BRK-89",
+      "name": "Breakfast Rescue",
+      "brand": "Campus Bundle",
+      "category": "Student bundles",
+      "description": "Amul Taaza Milk 500ml + Kellogg’s Corn Flakes Pouch + Banana Oat Bar for 8:30 AM lectures.",
+      "mrp": 110,
+      "sellingPrice": 89,
+      "taxRatePercent": 5,
+      "unit": "3 items combo",
+      "isActive": true,
+      "isFeatured": true,
+      "isBundle": true,
+      "bundleItems": [
+        "Amul Kool Café (180ml)",
+        "Britannia NutriChoice",
+        "Kellogg’s Chocos Fillows"
+      ],
+      "tags": [
+        "Morning Saver"
+      ]
+    },
+    {
+      "id": "prod-bundle-exam",
+      "sku": "BND-EXM-149",
+      "name": "Exam Survival Kit",
+      "brand": "Campus Bundle",
+      "category": "Student bundles",
+      "description": "Nescafé Iced Latte + Red Bull 250ml + Cup Noodles Masala + Cadbury Dairy Milk Silk.",
+      "mrp": 195,
+      "sellingPrice": 149,
+      "taxRatePercent": 5,
+      "unit": "4 items combo",
+      "isActive": true,
+      "isFeatured": true,
+      "isBundle": true,
+      "bundleItems": [
+        "Red Bull (250ml)",
+        "Nescafé Cold Coffee",
+        "Nissin Cup Noodles",
+        "Dairy Milk (50g)"
+      ],
+      "tags": [
+        "Exam Week"
+      ]
+    },
+    {
+      "id": "prod-bundle-healthy",
+      "sku": "BND-HLT-129",
+      "name": "Healthy Study Pack",
+      "brand": "Campus Bundle",
+      "category": "Student bundles",
+      "description": "Yoga Bar Protein Bar + Roasted Makhana + Paper Boat Coconut Water for clean focus.",
+      "mrp": 155,
+      "sellingPrice": 129,
+      "taxRatePercent": 5,
+      "unit": "3 items combo",
+      "isActive": true,
+      "isFeatured": true,
+      "isBundle": true,
+      "bundleItems": [
+        "Yoga Bar Choco Almond",
+        "Farmley Peri-Peri Makhana",
+        "Paper Boat Coconut Water"
+      ],
+      "tags": [
+        "High Protein"
+      ]
+    },
+    {
+      "id": "prod-maggi-masala",
+      "sku": "NDL-MAG-70",
+      "name": "Maggi 2-Minute Masala Noodles",
+      "brand": "Nestlé",
+      "category": "Instant noodles",
+      "description": "Classic Indian hostel staple with signature roasted masala tastemaker.",
+      "mrp": 15,
+      "sellingPrice": 14,
+      "taxRatePercent": 5,
+      "unit": "70 g pack",
+      "isActive": true,
+      "isFeatured": true
+    },
+    {
+      "id": "prod-cup-noodles",
+      "sku": "NDL-CUP-70",
+      "name": "Nissin Cup Noodles Mazedaar Masala",
+      "brand": "Nissin",
+      "category": "Instant noodles",
+      "description": "Just add hot water in your kettle — ready in 3 minutes with veggies & fork inside.",
+      "mrp": 55,
+      "sellingPrice": 49,
+      "taxRatePercent": 5,
+      "unit": "70 g cup",
+      "isActive": true,
+      "isFeatured": true
+    },
+    {
+      "id": "prod-yippee-magic",
+      "sku": "NDL-YIP-67",
+      "name": "Sunfeast YiPPee! Magic Masala",
+      "brand": "Sunfeast",
+      "category": "Instant noodles",
+      "description": "Long non-sticky noodles packed with vibrant Indian spices.",
+      "mrp": 15,
+      "sellingPrice": 14,
+      "taxRatePercent": 5,
+      "unit": "67 g pack",
+      "isActive": true
+    },
+    {
+      "id": "prod-shin-ramyun",
+      "sku": "NDL-SHN-120",
+      "name": "Nongshim Shin Ramyun Cup",
+      "brand": "Nongshim",
+      "category": "Instant noodles",
+      "description": "Fiery Korean gourmet noodle soup cup for late-night spice lovers.",
+      "mrp": 110,
+      "sellingPrice": 99,
+      "taxRatePercent": 12,
+      "unit": "68 g cup",
+      "isActive": true
+    },
+    {
+      "id": "prod-lays-magic",
+      "sku": "SNK-LAY-50",
+      "name": "Lay’s India’s Magic Masala",
+      "brand": "Lay’s",
+      "category": "Snacks and biscuits",
+      "description": "Crispy potato chips tossed in signature blue-pack Indian masala.",
+      "mrp": 20,
+      "sellingPrice": 20,
+      "taxRatePercent": 12,
+      "unit": "50 g pack",
+      "isActive": true,
+      "isFeatured": true
+    },
+    {
+      "id": "prod-kurkure-masala",
+      "sku": "SNK-KUR-75",
+      "name": "Kurkure Masala Munch",
+      "brand": "Kurkure",
+      "category": "Snacks and biscuits",
+      "description": "Crunchy corn puffs with tangy chatpata masala kick.",
+      "mrp": 20,
+      "sellingPrice": 20,
+      "taxRatePercent": 12,
+      "unit": "75 g pack",
+      "isActive": true
+    },
+    {
+      "id": "prod-dark-fantasy",
+      "sku": "SNK-DFC-75",
+      "name": "Sunfeast Dark Fantasy Choco Fills",
+      "brand": "Sunfeast",
+      "category": "Snacks and biscuits",
+      "description": "Crisp cookie shell filled with molten dark chocolate creme.",
+      "mrp": 40,
+      "sellingPrice": 35,
+      "taxRatePercent": 12,
+      "unit": "75 g box",
+      "isActive": true
+    },
+    {
+      "id": "prod-haldiram-bhujia",
+      "sku": "SNK-HLD-150",
+      "name": "Haldiram’s Aloo Bhujia",
+      "brand": "Haldiram’s",
+      "category": "Snacks and biscuits",
+      "description": "Crispy spiced potato and besan sev — classic evening chai partner.",
+      "mrp": 45,
+      "sellingPrice": 40,
+      "taxRatePercent": 12,
+      "unit": "150 g pack",
+      "isActive": true
+    },
+    {
+      "id": "prod-red-bull",
+      "sku": "BEV-RBL-250",
+      "name": "Red Bull Energy Drink",
+      "brand": "Red Bull",
+      "category": "Beverages",
+      "description": "Vitalizes body and mind during marathon coding or exam prep.",
+      "mrp": 125,
+      "sellingPrice": 115,
+      "taxRatePercent": 12,
+      "unit": "250 ml can",
+      "isActive": true,
+      "isFeatured": true
+    },
+    {
+      "id": "prod-nescafe-iced",
+      "sku": "BEV-NES-180",
+      "name": "Nescafé Chilled Latte Can",
+      "brand": "Nescafé",
+      "category": "Beverages",
+      "description": "Smooth ready-to-drink cold coffee brewed with real milk.",
+      "mrp": 45,
+      "sellingPrice": 40,
+      "taxRatePercent": 12,
+      "unit": "180 ml can",
+      "isActive": true
+    },
+    {
+      "id": "prod-sting-energy",
+      "sku": "BEV-STG-250",
+      "name": "Sting Berry Blast Energy",
+      "brand": "Sting",
+      "category": "Beverages",
+      "description": "Refreshing red berry energy drink chilled in the hostel fridge.",
+      "mrp": 20,
+      "sellingPrice": 20,
+      "taxRatePercent": 12,
+      "unit": "250 ml bottle",
+      "isActive": true
+    },
+    {
+      "id": "prod-paperboat-coconut",
+      "sku": "BEV-PBC-200",
+      "name": "Paper Boat Tender Coconut Water",
+      "brand": "Paper Boat",
+      "category": "Beverages",
+      "description": "Natural hydrating coconut water with zero added preservatives.",
+      "mrp": 45,
+      "sellingPrice": 38,
+      "taxRatePercent": 5,
+      "unit": "200 ml tetra",
+      "isActive": true
+    },
+    {
+      "id": "prod-amul-kool",
+      "sku": "DRY-AML-180",
+      "name": "Amul Kool Café Flavoured Milk",
+      "brand": "Amul",
+      "category": "Dairy and breakfast",
+      "description": "Chilled coffee-flavoured toned milk in a handy campus bottle.",
+      "mrp": 25,
+      "sellingPrice": 25,
+      "taxRatePercent": 5,
+      "unit": "180 ml bottle",
+      "isActive": true
+    },
+    {
+      "id": "prod-epigamia-greek",
+      "sku": "DRY-EPG-85",
+      "name": "Epigamia Strawberry Greek Yogurt",
+      "brand": "Epigamia",
+      "category": "Dairy and breakfast",
+      "description": "High-protein thick Greek yogurt cup for quick hostel breakfast.",
+      "mrp": 55,
+      "sellingPrice": 49,
+      "taxRatePercent": 5,
+      "unit": "85 g cup",
+      "isActive": true
+    },
+    {
+      "id": "prod-kelloggs-chocos",
+      "sku": "DRY-KLG-30",
+      "name": "Kellogg’s Chocos Fillows Cup",
+      "brand": "Kellogg’s",
+      "category": "Dairy and breakfast",
+      "description": "Crunchy wheat pillows stuffed with rich chocolaty creme.",
+      "mrp": 35,
+      "sellingPrice": 32,
+      "taxRatePercent": 5,
+      "unit": "30 g cup",
+      "isActive": true
+    },
+    {
+      "id": "prod-amul-lassi",
+      "sku": "DRY-LAS-200",
+      "name": "Amul Rose Lassi Tetra Pack",
+      "brand": "Amul",
+      "category": "Dairy and breakfast",
+      "description": "Refreshing sweet rose lassi served chilled.",
+      "mrp": 25,
+      "sellingPrice": 24,
+      "taxRatePercent": 5,
+      "unit": "200 ml pack",
+      "isActive": true
+    },
+    {
+      "id": "prod-dairy-milk-silk",
+      "sku": "CHC-DMS-60",
+      "name": "Cadbury Dairy Milk Silk",
+      "brand": "Cadbury",
+      "category": "Chocolates",
+      "description": "Velvety smooth milk chocolate bar — ideal post-submission treat.",
+      "mrp": 85,
+      "sellingPrice": 78,
+      "taxRatePercent": 18,
+      "unit": "60 g bar",
+      "isActive": true,
+      "isFeatured": true
+    },
+    {
+      "id": "prod-kitkat-4f",
+      "sku": "CHC-KIT-38",
+      "name": "Nestlé KitKat 4 Finger",
+      "brand": "Nestlé",
+      "category": "Chocolates",
+      "description": "Crisp wafer fingers covered in smooth milk chocolate. Have a break.",
+      "mrp": 35,
+      "sellingPrice": 30,
+      "taxRatePercent": 18,
+      "unit": "38.5 g bar",
+      "isActive": true
+    },
+    {
+      "id": "prod-snickers",
+      "sku": "CHC-SNK-45",
+      "name": "Snickers Peanut Chocolate Bar",
+      "brand": "Mars",
+      "category": "Chocolates",
+      "description": "Roasted peanuts, nougat, and caramel coated in milk chocolate.",
+      "mrp": 50,
+      "sellingPrice": 45,
+      "taxRatePercent": 18,
+      "unit": "45 g bar",
+      "isActive": true
+    },
+    {
+      "id": "prod-yogabar-protein",
+      "sku": "HLT-YGB-60",
+      "name": "Yoga Bar 20g Protein Choco Almond",
+      "brand": "Yoga Bar",
+      "category": "Healthy snacks",
+      "description": "20g whey & almond protein bar with zero refined sugar.",
+      "mrp": 120,
+      "sellingPrice": 99,
+      "taxRatePercent": 12,
+      "unit": "60 g bar",
+      "isActive": true
+    },
+    {
+      "id": "prod-farmley-makhana",
+      "sku": "HLT-MKH-35",
+      "name": "Farmley Roasted Peri-Peri Makhana",
+      "brand": "Farmley",
+      "category": "Healthy snacks",
+      "description": "Foxnuts slow-roasted in olive oil with zesty peri-peri seasoning.",
+      "mrp": 65,
+      "sellingPrice": 55,
+      "taxRatePercent": 5,
+      "unit": "35 g pack",
+      "isActive": true
+    },
+    {
+      "id": "prod-happilo-trailmix",
+      "sku": "HLT-TRL-50",
+      "name": "Happilo Superfood Trail Mix",
+      "brand": "Happilo",
+      "category": "Healthy snacks",
+      "description": "Almonds, cranberries, pumpkin seeds, and cashews for smart snacking.",
+      "mrp": 95,
+      "sellingPrice": 79,
+      "taxRatePercent": 5,
+      "unit": "50 g pouch",
+      "isActive": true
+    }
+  ],
+  "inventory": [
+    {
+      "id": "inv-pantry-gbu-viv-prod-bundle-midnight",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-bundle-midnight",
+      "availableQty": 18,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-21"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-bundle-breakfast",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-bundle-breakfast",
+      "availableQty": 25,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-03"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-bundle-exam",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-bundle-exam",
+      "availableQty": 3,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-16"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-bundle-healthy",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-bundle-healthy",
+      "availableQty": 39,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-01"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-maggi-masala",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-maggi-masala",
+      "availableQty": 22,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-14"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-cup-noodles",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-cup-noodles",
+      "availableQty": 29,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-27"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-yippee-magic",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-yippee-magic",
+      "availableQty": 36,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-09"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-shin-ramyun",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-shin-ramyun",
+      "availableQty": 0,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-22"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-lays-magic",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-lays-magic",
+      "availableQty": 26,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-05"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-kurkure-masala",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-kurkure-masala",
+      "availableQty": 33,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-18"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-dark-fantasy",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-dark-fantasy",
+      "availableQty": 40,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-31"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-haldiram-bhujia",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-haldiram-bhujia",
+      "availableQty": 23,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-13"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-red-bull",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-red-bull",
+      "availableQty": 5,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-26",
+      "discrepancyCount": 1,
+      "discrepancyNote": "1 can missing during morning count"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-nescafe-iced",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-nescafe-iced",
+      "availableQty": 37,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-11"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-sting-energy",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-sting-energy",
+      "availableQty": 20,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-24"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-paperboat-coconut",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-paperboat-coconut",
+      "availableQty": 27,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-06"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-amul-kool",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-amul-kool",
+      "availableQty": 34,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-19"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-epigamia-greek",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-epigamia-greek",
+      "availableQty": 4,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2026-12-12"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-kelloggs-chocos",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-kelloggs-chocos",
+      "availableQty": 24,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-15"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-amul-lassi",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-amul-lassi",
+      "availableQty": 6,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2026-12-05",
+      "discrepancyCount": 2,
+      "discrepancyNote": "Expired stock flagged for shelf removal"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-dairy-milk-silk",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-dairy-milk-silk",
+      "availableQty": 38,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-10"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-kitkat-4f",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-kitkat-4f",
+      "availableQty": 21,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-23"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-snickers",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-snickers",
+      "availableQty": 28,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-08"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-yogabar-protein",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-yogabar-protein",
+      "availableQty": 35,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-21"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-farmley-makhana",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-farmley-makhana",
+      "availableQty": 18,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-03"
+    },
+    {
+      "id": "inv-pantry-gbu-viv-prod-happilo-trailmix",
+      "pantryId": "pantry-gbu-viv",
+      "productId": "prod-happilo-trailmix",
+      "availableQty": 25,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-16"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-bundle-midnight",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-bundle-midnight",
+      "availableQty": 23,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-28"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-bundle-breakfast",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-bundle-breakfast",
+      "availableQty": 30,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-10"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-bundle-exam",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-bundle-exam",
+      "availableQty": 37,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-23"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-bundle-healthy",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-bundle-healthy",
+      "availableQty": 20,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-08"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-maggi-masala",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-maggi-masala",
+      "availableQty": 4,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-21"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-cup-noodles",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-cup-noodles",
+      "availableQty": 34,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-03"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-yippee-magic",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-yippee-magic",
+      "availableQty": 41,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-16"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-shin-ramyun",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-shin-ramyun",
+      "availableQty": 24,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-29"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-lays-magic",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-lays-magic",
+      "availableQty": 31,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-12"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-kurkure-masala",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-kurkure-masala",
+      "availableQty": 38,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-25"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-dark-fantasy",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-dark-fantasy",
+      "availableQty": 21,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-07"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-haldiram-bhujia",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-haldiram-bhujia",
+      "availableQty": 28,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-20"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-red-bull",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-red-bull",
+      "availableQty": 35,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-05"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-nescafe-iced",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-nescafe-iced",
+      "availableQty": 18,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-18"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-sting-energy",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-sting-energy",
+      "availableQty": 25,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-31"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-paperboat-coconut",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-paperboat-coconut",
+      "availableQty": 32,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-13"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-amul-kool",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-amul-kool",
+      "availableQty": 39,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2026-12-11"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-epigamia-greek",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-epigamia-greek",
+      "availableQty": 22,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-09"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-kelloggs-chocos",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-kelloggs-chocos",
+      "availableQty": 29,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-22"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-amul-lassi",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-amul-lassi",
+      "availableQty": 36,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-04"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-dairy-milk-silk",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-dairy-milk-silk",
+      "availableQty": 19,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-17"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-kitkat-4f",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-kitkat-4f",
+      "availableQty": 26,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-02"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-snickers",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-snickers",
+      "availableQty": 33,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-15"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-yogabar-protein",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-yogabar-protein",
+      "availableQty": 40,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-28"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-farmley-makhana",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-farmley-makhana",
+      "availableQty": 23,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-10"
+    },
+    {
+      "id": "inv-pantry-gbu-ary-prod-happilo-trailmix",
+      "pantryId": "pantry-gbu-ary",
+      "productId": "prod-happilo-trailmix",
+      "availableQty": 30,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-23"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-bundle-midnight",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-bundle-midnight",
+      "availableQty": 28,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-04"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-bundle-breakfast",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-bundle-breakfast",
+      "availableQty": 35,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-17"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-bundle-exam",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-bundle-exam",
+      "availableQty": 18,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-02"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-bundle-healthy",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-bundle-healthy",
+      "availableQty": 25,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-15"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-maggi-masala",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-maggi-masala",
+      "availableQty": 32,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-28"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-cup-noodles",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-cup-noodles",
+      "availableQty": 39,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-10"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-yippee-magic",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-yippee-magic",
+      "availableQty": 22,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-23"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-shin-ramyun",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-shin-ramyun",
+      "availableQty": 29,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-06"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-lays-magic",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-lays-magic",
+      "availableQty": 36,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-19"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-kurkure-masala",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-kurkure-masala",
+      "availableQty": 19,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-01"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-dark-fantasy",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-dark-fantasy",
+      "availableQty": 26,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-14"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-haldiram-bhujia",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-haldiram-bhujia",
+      "availableQty": 33,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-27"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-red-bull",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-red-bull",
+      "availableQty": 40,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-12"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-nescafe-iced",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-nescafe-iced",
+      "availableQty": 23,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-25"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-sting-energy",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-sting-energy",
+      "availableQty": 30,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-07"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-paperboat-coconut",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-paperboat-coconut",
+      "availableQty": 37,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-20"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-amul-kool",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-amul-kool",
+      "availableQty": 20,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-03"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-epigamia-greek",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-epigamia-greek",
+      "availableQty": 27,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-16"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-kelloggs-chocos",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-kelloggs-chocos",
+      "availableQty": 34,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-29"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-amul-lassi",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-amul-lassi",
+      "availableQty": 41,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-11"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-dairy-milk-silk",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-dairy-milk-silk",
+      "availableQty": 24,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-24"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-kitkat-4f",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-kitkat-4f",
+      "availableQty": 31,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-09"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-snickers",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-snickers",
+      "availableQty": 38,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-22"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-yogabar-protein",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-yogabar-protein",
+      "availableQty": 21,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-04"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-farmley-makhana",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-farmley-makhana",
+      "availableQty": 28,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-17"
+    },
+    {
+      "id": "inv-pantry-gbu-lib-prod-happilo-trailmix",
+      "pantryId": "pantry-gbu-lib",
+      "productId": "prod-happilo-trailmix",
+      "availableQty": 35,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-30"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-bundle-midnight",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-bundle-midnight",
+      "availableQty": 33,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-11"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-bundle-breakfast",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-bundle-breakfast",
+      "availableQty": 40,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-24"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-bundle-exam",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-bundle-exam",
+      "availableQty": 23,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-09"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-bundle-healthy",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-bundle-healthy",
+      "availableQty": 30,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-22"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-maggi-masala",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-maggi-masala",
+      "availableQty": 37,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-04"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-cup-noodles",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-cup-noodles",
+      "availableQty": 20,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-17"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-yippee-magic",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-yippee-magic",
+      "availableQty": 27,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-30"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-shin-ramyun",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-shin-ramyun",
+      "availableQty": 34,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-13"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-lays-magic",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-lays-magic",
+      "availableQty": 41,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-26"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-kurkure-masala",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-kurkure-masala",
+      "availableQty": 24,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-08"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-dark-fantasy",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-dark-fantasy",
+      "availableQty": 31,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-21"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-haldiram-bhujia",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-haldiram-bhujia",
+      "availableQty": 38,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-06"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-red-bull",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-red-bull",
+      "availableQty": 21,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-19"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-nescafe-iced",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-nescafe-iced",
+      "availableQty": 28,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-01"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-sting-energy",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-sting-energy",
+      "availableQty": 35,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-14"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-paperboat-coconut",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-paperboat-coconut",
+      "availableQty": 18,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-27"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-amul-kool",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-amul-kool",
+      "availableQty": 25,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-10"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-epigamia-greek",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-epigamia-greek",
+      "availableQty": 32,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-23"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-kelloggs-chocos",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-kelloggs-chocos",
+      "availableQty": 39,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-05"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-amul-lassi",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-amul-lassi",
+      "availableQty": 22,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-18"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-dairy-milk-silk",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-dairy-milk-silk",
+      "availableQty": 29,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-03"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-kitkat-4f",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-kitkat-4f",
+      "availableQty": 36,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-16"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-snickers",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-snickers",
+      "availableQty": 19,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-29"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-yogabar-protein",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-yogabar-protein",
+      "availableQty": 26,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-11"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-farmley-makhana",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-farmley-makhana",
+      "availableQty": 33,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-24"
+    },
+    {
+      "id": "inv-pantry-gbu-sbp-prod-happilo-trailmix",
+      "pantryId": "pantry-gbu-sbp",
+      "productId": "prod-happilo-trailmix",
+      "availableQty": 40,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-07"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-bundle-midnight",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-bundle-midnight",
+      "availableQty": 38,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-18"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-bundle-breakfast",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-bundle-breakfast",
+      "availableQty": 21,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-03"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-bundle-exam",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-bundle-exam",
+      "availableQty": 28,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-16"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-bundle-healthy",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-bundle-healthy",
+      "availableQty": 35,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-29"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-maggi-masala",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-maggi-masala",
+      "availableQty": 18,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-11"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-cup-noodles",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-cup-noodles",
+      "availableQty": 25,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-24"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-yippee-magic",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-yippee-magic",
+      "availableQty": 32,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-07"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-shin-ramyun",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-shin-ramyun",
+      "availableQty": 39,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-20"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-lays-magic",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-lays-magic",
+      "availableQty": 22,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-02"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-kurkure-masala",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-kurkure-masala",
+      "availableQty": 29,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-15"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-dark-fantasy",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-dark-fantasy",
+      "availableQty": 36,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-28"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-haldiram-bhujia",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-haldiram-bhujia",
+      "availableQty": 19,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-13"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-red-bull",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-red-bull",
+      "availableQty": 26,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-26"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-nescafe-iced",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-nescafe-iced",
+      "availableQty": 33,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-08"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-sting-energy",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-sting-energy",
+      "availableQty": 40,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-21"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-paperboat-coconut",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-paperboat-coconut",
+      "availableQty": 23,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-04"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-amul-kool",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-amul-kool",
+      "availableQty": 30,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-17"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-epigamia-greek",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-epigamia-greek",
+      "availableQty": 37,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-01-30"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-kelloggs-chocos",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-kelloggs-chocos",
+      "availableQty": 20,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-12"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-amul-lassi",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-amul-lassi",
+      "availableQty": 27,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-02-25"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-dairy-milk-silk",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-dairy-milk-silk",
+      "availableQty": 34,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-10"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-kitkat-4f",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-kitkat-4f",
+      "availableQty": 41,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-03-23"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-snickers",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-snickers",
+      "availableQty": 24,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-05"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-yogabar-protein",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-yogabar-protein",
+      "availableQty": 31,
+      "reservedQty": 0,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-04-18"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-farmley-makhana",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-farmley-makhana",
+      "availableQty": 38,
+      "reservedQty": 1,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-01"
+    },
+    {
+      "id": "inv-pantry-amu-h1-prod-happilo-trailmix",
+      "pantryId": "pantry-amu-h1",
+      "productId": "prod-happilo-trailmix",
+      "availableQty": 21,
+      "reservedQty": 2,
+      "reorderThreshold": 8,
+      "expiryDate": "2027-05-14"
+    }
+  ],
+  "offers": [
+    {
+      "id": "off-hostel15",
+      "code": "HOSTEL15",
+      "title": "₹15 Off Late-Night Snacks",
+      "description": "Flat ₹15 off on orders above ₹99 for verified hostel students.",
+      "discountType": "flat",
+      "discountValue": 15,
+      "minOrderAmount": 99,
+      "validUntil": "2027-01-06",
+      "isActive": true,
+      "studentExclusive": true
+    },
+    {
+      "id": "off-exam20",
+      "code": "EXAMFUEL20",
+      "title": "20% Off Exam Night Orders",
+      "description": "Save 20% (up to ₹40) on any order above ₹120.",
+      "discountType": "percent",
+      "discountValue": 20,
+      "minOrderAmount": 120,
+      "maxDiscount": 40,
+      "validUntil": "2026-12-27",
+      "isActive": true,
+      "studentExclusive": true
+    },
+    {
+      "id": "off-zero-fee",
+      "code": "CAMPUS0",
+      "title": "₹0 Delivery & Zero Convenience Fee",
+      "description": "Walk up to your hostel pantry counter with zero extra fees.",
+      "discountType": "flat",
+      "discountValue": 10,
+      "minOrderAmount": 65,
+      "validUntil": "2027-01-21",
+      "isActive": true,
+      "studentExclusive": true
+    }
+  ],
+  "students": [
+    {
+      "id": "stu-arjun",
+      "name": "Arjun Sharma",
+      "email": "arjun.sharma@gbu.ac.in",
+      "universityId": "gbu",
+      "hostelId": "gbu-viv",
+      "studentRollNo": "22/ICS/041",
+      "verificationStatus": "verified",
+      "institutionalEmailVerified": true,
+      "idCardFileName": "GBU_ID_22ICS041.png",
+      "createdAt": "2026-11-27T17:36:22.624Z"
+    },
+    {
+      "id": "stu-ananya",
+      "name": "Ananya Verma",
+      "email": "ananya.verma@gbu.ac.in",
+      "universityId": "gbu",
+      "hostelId": "gbu-sbp",
+      "studentRollNo": "23/IMB/018",
+      "verificationStatus": "pending",
+      "institutionalEmailVerified": true,
+      "idCardFileName": "GBU_ID_23IMB018.jpg",
+      "createdAt": "2026-12-06T23:36:22.624Z"
+    },
+    {
+      "id": "stu-rohan",
+      "name": "Rohan Mehta",
+      "email": "rohan.mehta@gbu.ac.in",
+      "universityId": "gbu",
+      "hostelId": "gbu-ary",
+      "studentRollNo": "21/IME/089",
+      "verificationStatus": "rejected",
+      "institutionalEmailVerified": false,
+      "idCardFileName": "blurry_id_upload.jpg",
+      "rejectionReason": "Uploaded Student ID image was cropped and roll number was unreadable. Please re-upload clearly.",
+      "createdAt": "2026-12-05T17:36:22.624Z"
+    }
+  ],
+  "attendant": {
+    "id": "att-ramesh",
+    "name": "Ramesh Kumar",
+    "email": "ramesh.pantry@campuspantry.demo",
+    "assignedPantryId": "pantry-gbu-viv",
+    "shift": "Evening & Night Shift (4:00 PM – 2:30 AM)"
+  },
+  "admin": {
+    "id": "adm-kavya",
+    "name": "Kavya Nair",
+    "email": "kavya.ops@campuspantry.demo",
+    "title": "Campus Retail Operations Lead"
+  }
+}

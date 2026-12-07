@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GraduationCap, ShieldCheck, Store } from 'lucide-react';
+import { isApiMode } from '@/services/apiClient';
 import { useAppStore } from '@/store/useAppStore';
 import { UserRole } from '@/types';
 
@@ -34,6 +35,9 @@ export const RoleSwitcher: React.FC = () => {
     switchDemoRole(role);
     navigate(route);
   };
+
+  // Demo shortcut only: with the real backend, the role comes from signing in.
+  if (isApiMode()) return null;
 
   return (
     <div className="inline-flex items-center gap-1 rounded-xl border border-surface-border bg-surface-subtle p-1">
