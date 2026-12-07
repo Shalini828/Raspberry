@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     DB_NAME: str
     DB_USER: str
     DB_PASSWORD: str
-        # --- Auth / JWT ---
+     # --- Auth / JWT ---
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     JWT_ISSUER: str = "campus-pantry-api"
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 5
     EMAIL_DEBUG: bool = True   # prototype: return the OTP in the response instead of emailing it
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    TESSERACT_CMD: str | None = None   # full path to tesseract.exe; None = use PATH
     # --- Frontend ---
     CORS_ORIGINS: list[str] = ["http://localhost:5173"]
 
