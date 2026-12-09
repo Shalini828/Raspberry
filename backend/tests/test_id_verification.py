@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from app.models.admin_university_assignment import AdminUniversityAssignment
 from app.models.notification import Notification
 from app.core.config import settings
 from app.core.security import create_access_token
@@ -279,10 +280,14 @@ def client(db):
     app.dependency_overrides.pop(get_db, None)
 
 
-def auth_header(db, role) -> dict:
+def auth_header(db, role, university_ids=()) -> dict:
+    """A signed-in user. For an admin, university_ids are the campuses they manage."""
     user = User(name=f"Test {role}", email=f"{role}-{uuid4().hex[:8]}@example.com",
                 password_hash="x", role=role)
     db.add(user)
+    db.flush()
+    for university_id in university_ids:
+        db.add(AdminUniversityAssignment(admin_user_id=user.user_id, university_id=university_id))
     db.flush()
     token, _ = create_access_token(user.user_id, user.role)
     return {"Authorization": f"Bearer {token}"}
@@ -298,7 +303,7 @@ def test_admin_approval_verifies_student_and_deletes_photo(db, client, student, 
     photo = Path(attempt.document_path)
 
     r = client.get(f"/api/v1/admin/verifications/{attempt.attempt_id}/document",
-                   headers=(admin := auth_header(db, "admin")))
+                   headers=(admin := auth_header(db, "admin", [student.university_id])))
     assert r.status_code == 200
     assert r.headers["content-type"] == "image/png"
 
@@ -315,7 +320,7 @@ def test_admin_rejection_shows_reason_to_student(db, client, student, upload_dir
 
     r = client.post(f"/api/v1/admin/verifications/{attempt.attempt_id}/reject",
                     json={"reason": "Photo is blurry, please upload again"},
-                    headers=auth_header(db, "admin"))
+                    headers=auth_header(db, "admin", [student.university_id]))
 
     assert r.status_code == 200
     db.refresh(student)
@@ -339,7 +344,7 @@ def test_admin_can_view_pending_verifications(
 
     response = client.get(
         "/api/v1/admin/verifications/pending",
-        headers=auth_header(db, "admin"),
+        headers=auth_header(db, "admin", [student.university_id]),
     )
 
     assert response.status_code == 200
@@ -382,7 +387,7 @@ def test_admin_cannot_approve_attempt_if_student_status_changed(
 
     response = client.post(
         f"/api/v1/admin/verifications/{attempt.attempt_id}/approve",
-        headers=auth_header(db, "admin"),
+        headers=auth_header(db, "admin", [student.university_id]),
     )
 
     assert response.status_code == 409
@@ -392,3 +397,53 @@ def test_admin_cannot_approve_attempt_if_student_status_changed(
 
     assert student.verification_status == "verified"
     assert attempt.status == "under_review"
+
+
+# ---------- admins only see their own universities ----------
+
+def other_university(db):
+    university = University(name=f"Other University {uuid4().hex[:8]}")
+    db.add(university)
+    db.flush()
+    return university
+
+
+def test_admin_without_assigned_university_is_refused(db, client, student, upload_dir, monkeypatch):
+    pending_attempt(db, student, monkeypatch)
+    r = client.get("/api/v1/admin/verifications/pending", headers=auth_header(db, "admin"))
+    assert r.status_code == 403
+    assert r.json()["detail"] == "No university is assigned to this admin"
+
+
+def test_pending_list_shows_only_the_admins_universities(db, client, student, upload_dir, monkeypatch):
+    attempt = pending_attempt(db, student, monkeypatch)
+    elsewhere = auth_header(db, "admin", [other_university(db).university_id])
+    here = auth_header(db, "admin", [student.university_id])
+
+    assert client.get("/api/v1/admin/verifications/pending", headers=elsewhere).json() == []
+    ids = [a["attempt_id"] for a in client.get("/api/v1/admin/verifications/pending", headers=here).json()]
+    assert ids == [attempt.attempt_id]
+
+
+def test_admin_cannot_view_or_decide_another_universitys_attempt(db, client, student, upload_dir, monkeypatch):
+    attempt = pending_attempt(db, student, monkeypatch)
+    elsewhere = auth_header(db, "admin", [other_university(db).university_id])
+    base = f"/api/v1/admin/verifications/{attempt.attempt_id}"
+
+    # 404, exactly like an attempt that doesn't exist
+    assert client.get(f"{base}/document", headers=elsewhere).status_code == 404
+    assert client.post(f"{base}/approve", headers=elsewhere).status_code == 404
+    assert client.post(f"{base}/reject", json={"reason": "Not my campus"}, headers=elsewhere).status_code == 404
+
+    db.refresh(student)
+    db.refresh(attempt)
+    assert student.verification_status == "under_review"
+    assert attempt.status == "under_review"
+    assert Path(attempt.document_path).exists()
+
+
+def test_admin_with_several_universities_can_decide_any_of_them(db, client, student, upload_dir, monkeypatch):
+    attempt = pending_attempt(db, student, monkeypatch)
+    admin = auth_header(db, "admin", [other_university(db).university_id, student.university_id])
+    r = client.post(f"/api/v1/admin/verifications/{attempt.attempt_id}/approve", headers=admin)
+    assert r.status_code == 200

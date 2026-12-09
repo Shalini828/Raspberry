@@ -2,10 +2,11 @@ from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from app.core.security import TokenError, decode_access_token
 from app.database.connection import get_db
+from app.models.admin_university_assignment import AdminUniversityAssignment
 from app.models.student import Student
 from app.models.user import User
 
@@ -49,6 +50,22 @@ def require_roles(*allowed_roles: str):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have permission for this action")
         return user
     return checker
+
+
+def require_admin_universities(
+    admin: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+) -> list[int]:
+    """IDs of the universities this admin manages (admin_university_assignments).
+    An admin with no assignment can't see any university's students or data."""
+    university_ids = db.scalars(
+        select(AdminUniversityAssignment.university_id)
+        .where(AdminUniversityAssignment.admin_user_id == admin.user_id)
+        .order_by(AdminUniversityAssignment.university_id)
+    ).all()
+    if not university_ids:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "No university is assigned to this admin")
+    return list(university_ids)
 
 
 def get_current_student(user: User = Depends(require_roles("student"))) -> Student:

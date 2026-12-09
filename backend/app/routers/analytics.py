@@ -3,35 +3,15 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.core.deps import require_roles
+from app.core.deps import require_admin_universities
 from app.database.connection import get_db
-from app.models.user import User
-from app.models.admin_university_assignment import AdminUniversityAssignment
-from app.models.university import University
 from app.schemas.analytics import (DailySales, InventoryPage, OfferUsageReport, WasteReport,
     PantrySales, ProductSales, VerificationStats)
 from app.services import analytics_service as analytics
-from sqlalchemy import select
 
 router = APIRouter(prefix="/admin/analytics", tags=["Admin Analytics"])
-require_admin = require_roles("admin")
 
-
-def require_analytics_universities(
-    admin: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> list[int]:
-    """Resolve campus scope from persisted assignments; unassigned admins are denied."""
-    university_ids = db.scalars(
-        select(AdminUniversityAssignment.university_id)
-        .join(University, University.university_id == AdminUniversityAssignment.university_id)
-        .where(AdminUniversityAssignment.admin_user_id == admin.user_id)
-        .order_by(AdminUniversityAssignment.university_id)
-    ).all()
-    if not university_ids:
-        raise HTTPException(403, "No university analytics access is assigned to this admin")
-    return list(university_ids)
-
+require_analytics_universities = require_admin_universities   # campus scope comes from assignments
 
 def _date_range(start_date, end_date):
     if start_date and end_date and start_date > end_date:

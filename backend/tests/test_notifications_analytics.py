@@ -234,13 +234,15 @@ def test_legacy_id_card_review_notifications_follow_access_decisions(db, monkeyp
         lambda _db, _student: datetime.now(timezone.utc) + timedelta(days=30))
     request = SimpleNamespace(client=None)
 
-    admin_router.approve_verification(approved_attempt.attempt_id, request, admin, db)
+    scope = [pantry.university_id]   # the admin manages this student's university
+    admin_router.approve_verification(approved_attempt.attempt_id, request, admin, db, university_ids=scope)
     admin_router.reject_verification(
         rejected_attempt.attempt_id,
         admin_router.VerificationRejectRequest(reason="Please upload a clearer student card."),
         request,
         admin,
         db,
+        university_ids=scope,
     )
     approved_notice = db.scalar(select(Notification).where(
         Notification.related_entity_id == approved_attempt.attempt_id,

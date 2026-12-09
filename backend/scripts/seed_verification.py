@@ -26,11 +26,13 @@ import app.models  # noqa: E402,F401  (registers every model)
 from app.core.config import require_dev_or_test  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.database.connection import SessionLocal  # noqa: E402
+from app.models.admin_university_assignment import AdminUniversityAssignment  # noqa: E402
 from app.models.student_registry import StudentRegistryRecord  # noqa: E402
 from app.models.university import University  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 DEMO_PASSWORD = "password123"   # local development only
+DEMO_ADMIN_EMAIL = "kavya.ops@campuspantry.demo"   # created by seed_demo.py
 GBU = "Gautam Buddha University"
 AMITY = "Amity University Noida"
 
@@ -90,6 +92,16 @@ def main() -> None:
             if db.scalar(select(User).where(User.email == email)) is None:
                 db.add(User(name=name, email=email, password_hash=hash_password(DEMO_PASSWORD), role=role))
                 staff_added += 1
+        # The demo admin (from seed_demo.py) manages every demo university.
+        assigned = 0
+        admin = db.scalar(select(User).where(User.email == DEMO_ADMIN_EMAIL))
+        if admin is not None:
+            for university in universities.values():
+                if db.get(AdminUniversityAssignment, (admin.user_id, university.university_id)) is None:
+                    db.add(AdminUniversityAssignment(admin_user_id=admin.user_id,
+                                                     university_id=university.university_id))
+                    assigned += 1
+
 
         db.commit()
     except Exception:
@@ -99,7 +111,7 @@ def main() -> None:
         db.close()
 
     print(f"Registry: {added} added, {updated} updated. Staff accounts added: {staff_added} "
-          f"(password: {DEMO_PASSWORD}).")
+                   f"(password: {DEMO_PASSWORD}). Admin university assignments added: {assigned}.")
     if missing:
         print(f"Skipped {', '.join(sorted(missing))}: not in the database. Run scripts/seed_demo.py first.")
 

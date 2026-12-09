@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
-from app.core.deps import require_roles
+from app.core.deps import require_admin_universities, require_roles
 from app.database.connection import get_db
 from app.models.student import Student
 from app.models.user import User
@@ -30,28 +30,28 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-def _lock_pending_attempt(db: Session, attempt_id: int) -> tuple[VerificationAttempt, Student]:
-    """Lock the attempt and its student so two admins can't decide the same card at once."""
-    attempt = db.scalar(
-        select(VerificationAttempt)
-        .where(VerificationAttempt.attempt_id == attempt_id)
-        .with_for_update()
-    )
-    if attempt is None:
+def _attempt_in_scope(db: Session, attempt_id: int, university_ids: list[int],
+                      lock: bool = False) -> tuple[VerificationAttempt, Student]:
+    """The attempt and its student, but only if the student is at one of the admin's
+    universities. Otherwise 404, the same as a missing attempt, so admins can't probe
+    other campuses' attempt ids."""
+    query = select(VerificationAttempt).where(VerificationAttempt.attempt_id == attempt_id)
+    attempt = db.scalar(query.with_for_update() if lock else query)
+    student = None
+    if attempt is not None:
+        query = select(Student).where(Student.student_id == attempt.student_id)
+        student = db.scalar(query.with_for_update() if lock else query)
+    if attempt is None or student is None or student.university_id not in university_ids:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Verification attempt not found")
+    return attempt, student
+
+
+def _lock_pending_attempt(db: Session, attempt_id: int,
+                          university_ids: list[int]) -> tuple[VerificationAttempt, Student]:
+    """Lock the attempt and its student so two admins can't decide the same card at once."""
+    attempt, student = _attempt_in_scope(db, attempt_id, university_ids, lock=True)
     if attempt.method != "id_card" or attempt.status != "under_review":
         raise HTTPException(status.HTTP_409_CONFLICT, "This verification attempt is not awaiting review")
-
-    student = db.scalar(
-    select(Student).where(Student.student_id == attempt.student_id).with_for_update()
-)
-
-    if student is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            "Student not found"
-        )
-
     if student.verification_status != "under_review":
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -62,14 +62,16 @@ def _lock_pending_attempt(db: Session, attempt_id: int) -> tuple[VerificationAtt
 
 @router.get("/verifications/pending")
 def get_pending_verifications(
-    admin: User = Depends(require_admin),
+    university_ids: list[int] = Depends(require_admin_universities),
     db: Session = Depends(get_db),
 ):
     attempts = db.scalars(
         select(VerificationAttempt)
+        .join(Student, Student.student_id == VerificationAttempt.student_id)
         .where(
             VerificationAttempt.status == "under_review",
             VerificationAttempt.method == "id_card",
+            Student.university_id.in_(university_ids),   # only this admin's campuses
         )
         # load students, users and universities in 3 queries total, not 3 per attempt
         .options(
@@ -102,8 +104,9 @@ def approve_verification(
     request: Request,
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
+    university_ids: list[int] = Depends(require_admin_universities),
 ):
-    attempt, student = _lock_pending_attempt(db, attempt_id)
+    attempt, student = _lock_pending_attempt(db, attempt_id, university_ids)
     now = datetime.now(timezone.utc)
     document_path = attempt.document_path
 
@@ -145,8 +148,9 @@ def reject_verification(
     request: Request,
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
+    university_ids: list[int] = Depends(require_admin_universities),
 ):
-    attempt, student = _lock_pending_attempt(db, attempt_id)
+    attempt, student = _lock_pending_attempt(db, attempt_id, university_ids)
     reason = payload.reason.strip()
     document_path = attempt.document_path
 
@@ -182,12 +186,10 @@ def reject_verification(
 @router.get("/verifications/{attempt_id}/document")
 def view_verification_document(
     attempt_id: int,
-    admin: User = Depends(require_admin),
+    university_ids: list[int] = Depends(require_admin_universities),
     db: Session = Depends(get_db),
 ):
-    attempt = db.get(VerificationAttempt, attempt_id)
-    if attempt is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Verification attempt not found")
+    attempt, _student = _attempt_in_scope(db, attempt_id, university_ids)
     if attempt.method != "id_card" or not attempt.document_path:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "ID card document not found")
 
