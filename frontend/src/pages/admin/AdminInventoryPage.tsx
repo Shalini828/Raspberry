@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, History, PackagePlus, Plus, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, AlertTriangle, BellRing, History, PackagePlus, Plus, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { isApiMode, normalizeApiError } from '@/services/apiClient';
 import { CommitNumberInput } from '@/components/common/CommitNumberInput';
@@ -9,6 +9,8 @@ import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ReplenishmentOrderModal } from '@/components/admin/ReplenishmentOrderModal';
 import { StockHistoryDrawer } from '@/components/admin/StockHistoryDrawer';
+import { StockAdjustModal } from '@/components/admin/StockAdjustModal';
+import { stockOpsApi } from '@/services/api/stockOpsApi';
 import {
   ReplenishmentOrderDetailDto,
   ReplenishmentRecommendationDto,
@@ -46,6 +48,41 @@ export const AdminInventoryPage: React.FC = () => {
     pantryName: string;
   } | null>(null);
   const canCreateReplenishment = activeRole === 'admin' || activeRole === 'pantry_manager';
+  const [notifyBusy, setNotifyBusy] = useState(false);
+  const [notifyMessage, setNotifyMessage] = useState<string | null>(null);
+  const [notifyError, setNotifyError] = useState<string | null>(null);
+  const [adjustTarget, setAdjustTarget] = useState<{
+    id: string;
+    productName: string;
+    pantryName: string;
+    availableQty: number;
+  } | null>(null);
+  // The server sends every pantry's alerts only for admins; a manager picks one of their pantries.
+  const notifyNeedsPantry = selectedPantryId === 'all' && activeRole !== 'admin';
+
+  const notifyStaff = async () => {
+    if (notifyBusy || notifyNeedsPantry) return;
+    setNotifyBusy(true);
+    setNotifyMessage(null);
+    setNotifyError(null);
+    try {
+      const result = await stockOpsApi.notifyStaff(
+        selectedPantryId === 'all' ? undefined : selectedPantryId
+      );
+      const where = selectedPantryId === 'all'
+        ? 'all pantries'
+        : pantries.find((p) => p.id === selectedPantryId)?.name ?? 'this pantry';
+      setNotifyMessage(
+        result.notifications_created > 0
+          ? `Staff notified about ${where}: ${result.notifications_created} new alert notification(s).`
+          : `Nothing new to send for ${where}: staff already have these alerts.`
+      );
+    } catch (error) {
+      setNotifyError(normalizeApiError(error).message);
+    } finally {
+      setNotifyBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!apiMode || !canCreateReplenishment) {
@@ -165,14 +202,46 @@ export const AdminInventoryPage: React.FC = () => {
       </div>
 
       <Card className="space-y-4 p-4">
-        <div>
-          <h3 className="text-base font-extrabold text-ink-primary">Restock suggestions</h3>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {apiMode
-              ? 'Backend recommendations account for recent sales, the reorder threshold, and quantities already on order.'
-              : 'Demo suggestions use twice the reorder threshold as a minimum target; sales history and open orders are unavailable in mock mode.'}
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-base font-extrabold text-ink-primary">Restock suggestions</h3>
+            <p className="mt-1 text-xs text-ink-secondary">
+              {apiMode
+                ? 'Backend recommendations account for recent sales, the reorder threshold, and quantities already on order.'
+                : 'Demo suggestions use twice the reorder threshold as a minimum target; sales history and open orders are unavailable in mock mode.'}
+            </p>
+          </div>
+          {apiMode && canCreateReplenishment && (
+            <div className="flex flex-col items-end gap-1">
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<BellRing className="h-3.5 w-3.5" />}
+                isLoading={notifyBusy}
+                disabled={notifyBusy || notifyNeedsPantry}
+                onClick={() => void notifyStaff()}
+              >
+                Notify staff
+              </Button>
+              <span className="text-[11px] text-ink-muted">
+                {notifyNeedsPantry
+                  ? 'Choose one of your pantries first.'
+                  : 'Sends current stock alerts to admins and the pantry\'s managers.'}
+              </span>
+            </div>
+          )}
         </div>
+        {notifyMessage && (
+          <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">
+            {notifyMessage}
+          </p>
+        )}
+        {notifyError && (
+          <p role="alert" className="flex items-start gap-2 rounded-control border border-status-danger/20 bg-status-danger-bg px-3 py-2 text-sm text-status-danger">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            Could not notify staff: {notifyError}
+          </p>
+        )}
 
         {recommendationsLoading && (
           <p role="status" className="text-sm text-ink-secondary">Loading replenishment recommendations…</p>
@@ -374,6 +443,21 @@ export const AdminInventoryPage: React.FC = () => {
               size="sm"
               variant="outline"
               className="w-full"
+              leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
+              onClick={() => setAdjustTarget({
+                id: inv.id,
+                productName: product?.name ?? 'Inventory item',
+                pantryName: pantry?.name ?? 'Pantry',
+                availableQty: inv.availableQty,
+              })}
+            >
+              Adjust stock
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
               leftIcon={<Plus className="h-3 w-3" />}
               onClick={() => void restockInventory(inv.id, 20)}
             >
@@ -506,6 +590,20 @@ export const AdminInventoryPage: React.FC = () => {
                       <Button
                         size="sm"
                         variant="outline"
+                        leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
+                        aria-label={`Adjust stock for ${product?.name}`}
+                        onClick={() => setAdjustTarget({
+                          id: inv.id,
+                          productName: product?.name ?? 'Inventory item',
+                          pantryName: pantry?.name ?? 'Pantry',
+                          availableQty: inv.availableQty,
+                        })}
+                      >
+                        Adjust
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
                         leftIcon={<Plus className="h-3 w-3" />}
                         onClick={() => void restockInventory(inv.id, 20)}
                       >
@@ -554,6 +652,19 @@ export const AdminInventoryPage: React.FC = () => {
           setRestockMessage(`Restock order ${order.replenishment_id} created.`);
           setRestockInventoryId(null);
           setRestockSuggestedQuantity(undefined);
+          setRecommendationsRetry((retry) => retry + 1);
+        }}
+      />
+      <StockAdjustModal
+        isOpen={adjustTarget !== null}
+        inventoryId={adjustTarget?.id ?? null}
+        productName={adjustTarget?.productName ?? ''}
+        pantryName={adjustTarget?.pantryName ?? ''}
+        availableQty={adjustTarget?.availableQty ?? 0}
+        onClose={() => setAdjustTarget(null)}
+        onAdjusted={(message) => {
+          setAdjustTarget(null);
+          setRestockMessage(message);
           setRecommendationsRetry((retry) => retry + 1);
         }}
       />
