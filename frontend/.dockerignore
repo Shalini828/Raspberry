@@ -1,0 +1,20 @@
+# Installed and built inside the image instead.
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Secrets and local settings: the image gets VITE_* values as build args.
+.env
+.env.*
+
+# Native app projects and end-to-end tooling are not part of the web build.
+android/
+ios/
+e2e/
+playwright-report/
+test-results/
+
+*.log
+Dockerfile
+.dockerignore
