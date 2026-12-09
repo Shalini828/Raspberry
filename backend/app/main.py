@@ -1,9 +1,12 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
+from app.database.connection import engine
 from app.routers import (
     admin,
     analytics,
@@ -87,9 +90,16 @@ def home():
 
 
 # Health check endpoint
+
 @app.get("/health")
-def health_check():
-    return {
-        "status": "healthy",
-        "application": "Campus Pantry"
-    }
+def health_check(response: Response):
+    """Healthy only if the database answers. Load balancers and Docker use this to
+    decide whether to send traffic here, so a dead database must show up as 503."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        # Don't put the error in the response: it can contain the DB host or user name.
+        response.status_code = 503
+        return {"status": "unhealthy", "application": "Campus Pantry", "database": "unreachable"}
+    return {"status": "healthy", "application": "Campus Pantry", "database": "ok"}

@@ -1,18 +1,19 @@
-
-fastapi
-uvicorn[standard]
-sqlalchemy
-psycopg[binary]
-alembic
-pydantic-settings
-python-multipart
-pytest
-httpx
-email-validator
-pyjwt
-bcrypt
-rapidfuzz
-pillow
-pytesseract
+# Exact versions, so every laptop and CI install the same thing.
+# To upgrade: change a version here, run `pip install -r requirements.txt`, run the tests.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
+alembic==1.20.1
+pydantic-settings==2.16.3
+python-multipart==0.0.34
+pytest==9.2.0
+httpx==0.29.0
+email-validator==2.4.0
+pyjwt==2.15.1
+bcrypt==5.1.0
+rapidfuzz==3.14.7
+pillow==13.0.0
+pytesseract==0.3.13
 APScheduler==3.11.3
-qrcode[pil]
+qrcode[pil]==8.2
