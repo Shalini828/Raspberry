@@ -33,7 +33,7 @@ backend/
                 pantries, products, inventory, alerts, suppliers, offers, orders, pantry_staff
     schemas/    Pydantic request/response models
     services/   23 services (verification, OCR, inventory, orders, payments, receipts, pickup, ...)
-    workers/    reservation_worker.py (started by the app lifespan when RUN_RESERVATION_WORKER=true)
+    workers/    reservation_worker.py (reservation expiry + scheduled stock alerts; started by the app lifespan when RUN_RESERVATION_WORKER=true)
     main.py
   alembic/versions/   migration chain, single head
   scripts/            seed_demo.py, seed_verification.py, make_test_id_card.py

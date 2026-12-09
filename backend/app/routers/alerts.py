@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.deps import require_roles
@@ -7,6 +7,7 @@ from app.models.user import User
 from app.schemas.alerts import AlertsResponse, NotifyResult, ReplenishmentRecommendation
 from app.services import alert_service
 from app.services import pantry_service as ps
+from app.services.audit import log_action
 
 router = APIRouter(prefix="/admin", tags=["Admin: Alerts"])
 
@@ -26,10 +27,26 @@ def get_alerts(
 
 
 @router.post("/alerts/notify", response_model=NotifyResult)
-def notify_alerts(db: Session = Depends(get_db), _user: User = Depends(admins)):
-    """Create in-app notifications for current alerts (every pantry, so admins only).
-    Safe to call repeatedly (e.g. from a cron)."""
-    created = alert_service.notify_stock_alerts(db)
+def notify_alerts(
+    request: Request,
+    pantry_id: int | None = Query(None, gt=0),
+    db: Session = Depends(get_db),
+    user: User = Depends(managers),
+):
+    """Create in-app notifications for current alerts ("Notify staff").
+    With pantry_id: that pantry's alerts only; a manager may do this for a pantry they are assigned to.
+    Without it: every pantry, so admins only. Who hears and the no-repeat rule are the same as
+    the scheduled check. Safe to call repeatedly."""
+    if pantry_id is None:
+        if user.role != "admin":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Choose a pantry to notify its staff")
+    else:
+        ps.get_pantry_or_404(db, pantry_id)
+        ps.ensure_can_manage_pantry(db, user, pantry_id)
+    created = alert_service.notify_stock_alerts(db, pantry_id=pantry_id)
+    log_action(db, action="alerts_notify", entity_type="pantry", entity_id=pantry_id,
+               user_id=user.user_id, ip_address=request.client.host if request.client else None,
+               description=f"{created} notification(s) created")
     db.commit()
     return NotifyResult(notifications_created=created)
 

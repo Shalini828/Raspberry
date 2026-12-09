@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     # `python -m app.workers.reservation_worker` as its own process instead.
     RUN_RESERVATION_WORKER: bool = True
     RESERVATION_EXPIRY_INTERVAL_SECONDS: int = 60
+    # The same background scheduler also checks stock every N minutes and notifies admins and
+    # the pantry managers assigned to the pantry (0 turns the check off). A problem that is still
+    # there is notified again only once the earlier notification is read and this many hours old.
+    ALERT_CHECK_INTERVAL_MINUTES: int = 60
+    ALERT_RENOTIFY_HOURS: int = 24
 
     # --- Demo payments ---
     # POST /orders/{id}/pay marks an order paid without a real gateway, so the
@@ -106,6 +111,8 @@ class Settings(BaseSettings):
             raise ValueError("Document upload limits must be positive")
         if self.OTP_MAX_ATTEMPTS <= 0 or self.OTP_LOCKOUT_MINUTES <= 0:
             raise ValueError("OTP attempt and lockout limits must be positive")
+        if self.ALERT_CHECK_INTERVAL_MINUTES < 0 or self.ALERT_RENOTIFY_HOURS <= 0:
+            raise ValueError("ALERT_CHECK_INTERVAL_MINUTES must be 0 or more and ALERT_RENOTIFY_HOURS positive")
         if self.APP_ENV == "production" and (self.SMTP_HOST or self.SMTP_FROM_EMAIL):
             if not (self.SMTP_USE_SSL or self.SMTP_USE_STARTTLS):
                 raise ValueError("Production SMTP must use SSL or STARTTLS")

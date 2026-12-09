@@ -10,6 +10,7 @@ from app.models.inventory import Inventory
 from app.models.inventory_transaction import InventoryTransaction
 from app.models.notification import Notification
 from app.models.pantry import Pantry
+from app.models.pantry_assignment import PantryAssignment
 from app.models.product import Product
 from app.models.replenishment_order import ReplenishmentOrder
 from app.models.replenishment_order_item import ReplenishmentOrderItem
@@ -202,27 +203,46 @@ def replenishment_recommendations(
     return recommendations
 
 
-def notify_stock_alerts(db: Session) -> int:
+def _alert_recipients(db: Session) -> tuple[list[int], dict[int, set[int]]]:
+    """Active admins (every pantry) and, per pantry, the active managers assigned to it."""
+    admins = list(db.scalars(
+        select(User.user_id).where(User.role == "admin", User.is_active.is_(True))
+    ).all())
+    managers: dict[int, set[int]] = {}
+    for user_id, pantry_id in db.execute(
+        select(PantryAssignment.user_id, PantryAssignment.pantry_id)
+        .join(User, User.user_id == PantryAssignment.user_id)
+        .where(User.role == "pantry_manager", User.is_active.is_(True))
+    ).all():
+        managers.setdefault(pantry_id, set()).add(user_id)
+    return admins, managers
+
+
+def notify_stock_alerts(db: Session, pantry_id: int | None = None) -> int:
     """
-    Turn current alerts into in-app notifications for admins and pantry managers.
-    Skips anything the person already has an unread notification for. Caller commits.
+    Turn current stock alerts into in-app notifications. Run by the scheduled alert check
+    (app/workers/reservation_worker.py) and by POST /admin/alerts/notify. Caller commits.
+    With pantry_id, only that pantry's alerts (the "Notify staff" button); otherwise every pantry.
+
+    Who: every active admin, and the active pantry managers assigned to that alert's pantry
+    (a manager never hears about another pantry). Attendants are not notified.
+
+    No spam: a person is not notified again about the same problem with the same item while
+    an earlier notification about it is unread, or for ALERT_RENOTIFY_HOURS after it was sent.
+    So a problem nobody fixes comes back at most once a day by default.
     """
-    alerts = get_alerts(db, limit=500)
-    recipients = db.scalars(
-        select(User.user_id).where(
-            User.role.in_(("admin", "pantry_manager")),
-            User.is_active.is_(True),
-        )
-    ).all()
-    if not recipients:
+    alerts = get_alerts(db, pantry_id=pantry_id, limit=500)
+    admins, managers = _alert_recipients(db)
+    if not admins and not managers:
         return 0
 
+    recent_since = utcnow() - timedelta(hours=settings.ALERT_RENOTIFY_HOURS)
     already = {
         tuple(row)
         for row in db.execute(
             select(Notification.user_id, Notification.notification_type, Notification.related_entity_id).where(
-                Notification.is_read.is_(False),
                 Notification.related_entity_type == "inventory",
+                (Notification.is_read.is_(False)) | (Notification.created_at >= recent_since),
             )
         ).all()
     }
@@ -237,7 +257,8 @@ def notify_stock_alerts(db: Session) -> int:
     created = 0
     for notification_type, items, title in groups:
         for item in items:
-            for user_id in recipients:
+            recipients = set(admins) | managers.get(item.pantry_id, set())
+            for user_id in sorted(recipients):
                 key = (user_id, notification_type, item.inventory_id)
                 if key in already:
                     continue
