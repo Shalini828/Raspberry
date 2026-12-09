@@ -32,6 +32,7 @@ export const AdminOverviewPage: React.FC = () => {
   const products = useAppStore((s) => s.products);
   const inventory = useAppStore((s) => s.inventory);
   const pantries = useAppStore((s) => s.pantries);
+  const activeRole = useAppStore((s) => s.activeRole);
 
   const pendingOrders = orders.filter(isAwaitingPickup);
   const recentOrders = [...orders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
@@ -77,9 +78,11 @@ export const AdminOverviewPage: React.FC = () => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate('/admin/analytics')}>
-            View Sales Charts
-          </Button>
+          {activeRole === 'admin' && (
+            <Button variant="outline" size="sm" onClick={() => navigate('/admin/analytics')}>
+              View Sales Charts
+            </Button>
+          )}
           <Button size="sm" onClick={() => navigate('/admin/inventory')}>
             Manage Inventory
           </Button>

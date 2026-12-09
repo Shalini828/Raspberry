@@ -19,12 +19,15 @@ export const AdminPantriesPage: React.FC = () => {
   const addPantry = useAppStore((s) => s.addPantry);
   const updatePantry = useAppStore((s) => s.updatePantry);
   const deletePantry = useAppStore((s) => s.deletePantry);
+  const activeRole = useAppStore((s) => s.activeRole);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingPantry, setEditingPantry] = useState<Pantry | null>(null);
   const [qrModalPantry, setQrModalPantry] = useState<Pantry | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const apiMode = isApiMode();
+  const canCreateOrDeactivatePantries = !apiMode || activeRole === 'admin';
+  const canEditPantries = !apiMode || activeRole === 'admin' || activeRole === 'pantry_manager';
   const [staff, setStaff] = useState<PantryStaffMember[]>([]);
   const [staffError, setStaffError] = useState<string | null>(null);
   const [busyPantryId, setBusyPantryId] = useState<string | null>(null);
@@ -63,7 +66,7 @@ export const AdminPantriesPage: React.FC = () => {
             Manage hostel/campus pantry nodes, operating hours, status, and generate counter QR codes
           </p>
         </div>
-        <Button
+        {canCreateOrDeactivatePantries && <Button
           leftIcon={<Plus className="h-4 w-4" />}
           onClick={() => {
             setEditingPantry(null);
@@ -71,13 +74,13 @@ export const AdminPantriesPage: React.FC = () => {
           }}
         >
           Add Campus Pantry
-        </Button>
+        </Button>}
       </div>
       {staffError && <p role="alert" className="rounded-control border border-status-danger/25 bg-status-danger-bg px-3 py-2 text-sm font-medium text-status-danger">{staffError}</p>}
       {actionMessage && <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">{actionMessage}</p>}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {pantries.length === 0 ? <EmptyState title="No campus pantries configured" description="Add a pantry to manage its counter location, operating hours and QR poster." actionLabel="Add Campus Pantry" onAction={() => { setEditingPantry(null); setFormOpen(true); }} /> : pantries.map((pantry) => {
+        {pantries.length === 0 ? <EmptyState title="No campus pantries configured" description={canCreateOrDeactivatePantries ? 'Add a pantry to manage its counter location, operating hours and QR poster.' : 'No pantries are assigned to this manager account.'} actionLabel={canCreateOrDeactivatePantries ? 'Add Campus Pantry' : undefined} onAction={canCreateOrDeactivatePantries ? () => { setEditingPantry(null); setFormOpen(true); } : undefined} /> : pantries.map((pantry) => {
           const uni = UNIVERSITIES.find((u) => u.id === pantry.universityId);
           const hostel = uni?.hostels.find((item) => item.id === pantry.hostelId);
           return (
@@ -166,7 +169,7 @@ export const AdminPantriesPage: React.FC = () => {
                 >
                   {pantry.status === 'open' ? 'Close' : 'Reopen'}
                 </Button>
-                <button
+                {canCreateOrDeactivatePantries && <button
                   type="button"
                   aria-label={`Delete ${pantry.name}`}
                   onClick={() => {
@@ -182,29 +185,31 @@ export const AdminPantriesPage: React.FC = () => {
                   className="touch-target rounded-lg text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"
                 >
                   <Trash2 className="h-4 w-4" />
-                </button>
+                </button>}
               </div>
             </Card>
           );
         })}
       </div>
 
-      <PantryFormModal
-        isOpen={formOpen}
-        onClose={() => setFormOpen(false)}
-        editingPantry={editingPantry}
-        onSave={(data) => {
-          if (editingPantry) {
-            void updatePantry(editingPantry.id, data).then((ok) => {
-              if (ok) setActionMessage(data.name + ' updated.');
-            });
-          } else {
-            void addPantry(data).then((ok) => {
-              if (ok) setActionMessage(data.name + ' created.');
-            });
-          }
-        }}
-      />
+      {canEditPantries && (
+        <PantryFormModal
+          isOpen={formOpen}
+          onClose={() => setFormOpen(false)}
+          editingPantry={editingPantry}
+          onSave={(data) => {
+            if (editingPantry) {
+              void updatePantry(editingPantry.id, data).then((ok) => {
+                if (ok) setActionMessage(data.name + ' updated.');
+              });
+            } else {
+              void addPantry(data).then((ok) => {
+                if (ok) setActionMessage(data.name + ' created.');
+              });
+            }
+          }}
+        />
+      )}
 
       <Modal
         isOpen={Boolean(qrModalPantry)}

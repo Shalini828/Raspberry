@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Store,
+  XCircle,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
@@ -18,7 +19,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { QrCodeView } from '@/components/common/QrCodeView';
 import { formatDateTime, formatINR } from '@/utils/format';
 import { isApiMode } from '@/services/apiClient';
-import { orderStatusBadge } from '@/utils/orderStatus';
+import { canStudentCancelOrder, orderStatusBadge, paymentStatusBadge } from '@/utils/orderStatus';
+import { OrderCancellationModal } from '@/components/orders/OrderCancellationModal';
 
 export const OrderReceiptPage: React.FC = () => {
   const { orderId } = useParams<{ orderId: string }>();
@@ -29,8 +31,13 @@ export const OrderReceiptPage: React.FC = () => {
   const orders = useAppStore((s) => s.orders);
   const switchDemoRole = useAppStore((s) => s.switchDemoRole);
   const loadOrderReceipt = useAppStore((s) => s.loadOrderReceipt);
+  const cancelStudentOrder = useAppStore((s) => s.cancelStudentOrder);
   const apiMode = isApiMode();
   const [loading, setLoading] = useState(apiMode);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   // API mode: the receipt number, pickup QR and current status come from the server.
   useEffect(() => {
@@ -58,9 +65,24 @@ export const OrderReceiptPage: React.FC = () => {
 
   const isCollected = order.collectionStatus === 'collected';
   const isCancelled = order.collectionStatus === 'cancelled';
-  const isUnpaid = order.paymentStatus !== 'paid';
+  const isUnpaid = order.paymentStatus === 'pending' || order.paymentStatus === 'unpaid' || order.paymentStatus === 'failed';
   const isPreparing = order.collectionStatus === 'preparing';
   const status = orderStatusBadge(order);
+  const payment = paymentStatusBadge(order.paymentStatus);
+
+  const confirmCancellation = async () => {
+    if (cancelBusy) return;
+    setCancelBusy(true);
+    setCancelError(null);
+    const result = await cancelStudentOrder(order.id);
+    setCancelBusy(false);
+    if (result.success) {
+      setActionMessage(result.message);
+      setCancelOpen(false);
+    } else {
+      setCancelError(result.message);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -75,18 +97,33 @@ export const OrderReceiptPage: React.FC = () => {
         </Button>
 
         {apiMode ? (
-          <Button
-            size="sm"
-            variant="outline"
-            isLoading={loading}
-            leftIcon={<RefreshCw className="h-4 w-4" />}
-            onClick={() => {
-              setLoading(true);
-              void loadOrderReceipt(order.id).finally(() => setLoading(false));
-            }}
-          >
-            Refresh status
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {canStudentCancelOrder(order) && (
+              <Button
+                size="sm"
+                variant="danger"
+                leftIcon={<XCircle className="h-4 w-4" />}
+                onClick={() => {
+                  setCancelError(null);
+                  setCancelOpen(true);
+                }}
+              >
+                Cancel order
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={loading}
+              leftIcon={<RefreshCw className="h-4 w-4" />}
+              onClick={() => {
+                setLoading(true);
+                void loadOrderReceipt(order.id).finally(() => setLoading(false));
+              }}
+            >
+              Refresh status
+            </Button>
+          </div>
         ) : !isCollected && !isCancelled && (
           <Button
             size="sm"
@@ -102,7 +139,9 @@ export const OrderReceiptPage: React.FC = () => {
         )}
       </div>
 
-      {justPaid && (
+      {actionMessage && <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">{actionMessage}</p>}
+
+      {justPaid && !isCancelled && order.paymentStatus === 'paid' && (
         <div className="flex items-center gap-3 rounded-2xl border border-green-200 bg-status-success-bg p-4 text-status-success">
           <CheckCircle2 className="h-6 w-6 shrink-0" />
           <div>
@@ -136,7 +175,7 @@ export const OrderReceiptPage: React.FC = () => {
                 {isCollected ? <CheckCircle2 className="h-3.5 w-3.5" /> : !isCancelled && <Clock className="h-3.5 w-3.5" />}
                 {status.label}
               </Badge>
-              <Badge variant={isUnpaid ? 'warning' : 'success'}>Payment: {order.paymentStatus.toUpperCase()}</Badge>
+              <Badge variant={payment.variant}>Payment: {payment.label}</Badge>
             </div>
           </div>
         </div>
@@ -251,7 +290,13 @@ export const OrderReceiptPage: React.FC = () => {
               <span>₹0</span>
             </div>
             <div className="flex justify-between border-t border-surface-border pt-2.5 text-base font-extrabold text-ink-primary">
-              <span>Total Paid ({order.paymentMethod.toUpperCase()})</span>
+              <span>
+                {order.paymentStatus === 'refunded'
+                  ? 'Total Refunded'
+                  : order.paymentStatus === 'paid'
+                    ? `Total Paid (${order.paymentMethod.toUpperCase()})`
+                    : 'Order Total'}
+              </span>
               <span>{formatINR(order.totalAmount)}</span>
             </div>
           </div>
@@ -262,6 +307,20 @@ export const OrderReceiptPage: React.FC = () => {
           </div>
         </div>
       </Card>
+
+      <OrderCancellationModal
+        order={order}
+        isOpen={cancelOpen}
+        isLoading={cancelBusy}
+        error={cancelError}
+        onClose={() => {
+          if (!cancelBusy) {
+            setCancelOpen(false);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={() => void confirmCancellation()}
+      />
     </div>
   );
 };

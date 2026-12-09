@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Plus, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, History, PackagePlus, Plus, RefreshCw, Search } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { isApiMode } from '@/services/apiClient';
 import { CommitNumberInput } from '@/components/common/CommitNumberInput';
@@ -7,6 +7,9 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ReplenishmentOrderModal } from '@/components/admin/ReplenishmentOrderModal';
+import { StockHistoryDrawer } from '@/components/admin/StockHistoryDrawer';
+import { ReplenishmentOrderDetailDto } from '@/services/api/replenishmentApi';
 import {
   formatINR,
   getDaysUntilExpiry,
@@ -25,6 +28,13 @@ export const AdminInventoryPage: React.FC = () => {
   const [selectedPantryId, setSelectedPantryId] = useState<string>(pantries[0]?.id || 'all');
   const [filterMode, setFilterMode] = useState<'all' | 'alerts' | 'expired' | 'discrepancy'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [restockInventoryId, setRestockInventoryId] = useState<string | null>(null);
+  const [restockMessage, setRestockMessage] = useState<string | null>(null);
+  const [historyInventory, setHistoryInventory] = useState<{
+    id: string;
+    productName: string;
+    pantryName: string;
+  } | null>(null);
 
   const rows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -71,6 +81,11 @@ export const AdminInventoryPage: React.FC = () => {
             Edit available quantities, reorder thresholds, expiry dates, and review replenishment alerts
           </p>
         </div>
+        {restockMessage && (
+          <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">
+            {restockMessage}
+          </p>
+        )}
       </div>
 
       {/* Filters */}
@@ -196,11 +211,39 @@ export const AdminInventoryPage: React.FC = () => {
               size="sm"
               variant="outline"
               className="w-full"
+              leftIcon={<History className="h-3.5 w-3.5" />}
+              onClick={() => setHistoryInventory({
+                id: inv.id,
+                productName: product?.name ?? 'Inventory item',
+                pantryName: pantry?.name ?? 'Pantry',
+              })}
+            >
+              Stock history
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
               leftIcon={<Plus className="h-3 w-3" />}
               onClick={() => void restockInventory(inv.id, 20)}
             >
               Restock +20
             </Button>
+            {apiMode && (status === 'low_stock' || status === 'out_of_stock') && (
+              <Button
+                size="sm"
+                variant="primary"
+                className="w-full"
+                leftIcon={<PackagePlus className="h-3.5 w-3.5" />}
+                onClick={() => {
+                  setRestockMessage(null);
+                  setRestockInventoryId(inv.id);
+                }}
+              >
+                Order Restock
+              </Button>
+            )}
           </Card>
         ))}
       </div>
@@ -300,11 +343,37 @@ export const AdminInventoryPage: React.FC = () => {
                       <Button
                         size="sm"
                         variant="outline"
+                        leftIcon={<History className="h-3.5 w-3.5" />}
+                        aria-label={`Stock history for ${product?.name}`}
+                        onClick={() => setHistoryInventory({
+                          id: inv.id,
+                          productName: product?.name ?? 'Inventory item',
+                          pantryName: pantry?.name ?? 'Pantry',
+                        })}
+                      >
+                        History
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
                         leftIcon={<Plus className="h-3 w-3" />}
                         onClick={() => void restockInventory(inv.id, 20)}
                       >
                         Restock +20
                       </Button>
+                      {apiMode && (status === 'low_stock' || status === 'out_of_stock') && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          leftIcon={<PackagePlus className="h-3.5 w-3.5" />}
+                          onClick={() => {
+                            setRestockMessage(null);
+                            setRestockInventoryId(inv.id);
+                          }}
+                        >
+                          Order Restock
+                        </Button>
+                      )}
                       {(status === 'expired' || Boolean(inv.expiredQty)) && (
                         <Button
                           size="sm"
@@ -325,6 +394,22 @@ export const AdminInventoryPage: React.FC = () => {
         </div>
       </Card>
       </>}
+      <ReplenishmentOrderModal
+        isOpen={restockInventoryId !== null}
+        initialInventoryId={restockInventoryId ?? undefined}
+        onClose={() => setRestockInventoryId(null)}
+        onCreated={(order: ReplenishmentOrderDetailDto) => {
+          setRestockMessage(`Restock order ${order.replenishment_id} created.`);
+          setRestockInventoryId(null);
+        }}
+      />
+      <StockHistoryDrawer
+        isOpen={historyInventory !== null}
+        inventoryId={historyInventory?.id ?? null}
+        productName={historyInventory?.productName ?? ''}
+        pantryName={historyInventory?.pantryName ?? ''}
+        onClose={() => setHistoryInventory(null)}
+      />
     </div>
   );
 };

@@ -9,6 +9,7 @@ import { formatDateTime, formatINR } from '@/utils/format';
 interface ReceiptVerificationCardProps {
   order: Order;
   onConfirmHandover: (orderId: string) => void;
+  onCancelOrder?: (orderId: string) => void;
   /** API mode: paid orders must be marked ready before they can be handed over. */
   onMarkReady?: (orderId: string) => void;
   busy?: boolean;
@@ -17,6 +18,7 @@ interface ReceiptVerificationCardProps {
 export const ReceiptVerificationCard: React.FC<ReceiptVerificationCardProps> = ({
   order,
   onConfirmHandover,
+  onCancelOrder,
   onMarkReady,
   busy = false,
 }) => {
@@ -129,6 +131,21 @@ export const ReceiptVerificationCard: React.FC<ReceiptVerificationCardProps> = (
         >
           Review & Confirm Collection
         </Button>
+      )}
+
+      {onCancelOrder && (
+        <div className="border-t border-surface-border pt-4">
+          <Button
+            size="sm"
+            variant="danger"
+            className="w-full"
+            disabled={busy}
+            onClick={() => onCancelOrder(order.id)}
+            leftIcon={<X className="h-4 w-4" />}
+          >
+            Cancel order
+          </Button>
+        </div>
       )}
     </Card>
   );

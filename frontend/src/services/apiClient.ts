@@ -12,12 +12,19 @@ export const isApiMode = (): boolean => API_CONFIG.mode === 'api';
 export class ApiError extends Error {
   readonly statusCode: number;
   readonly errorCode?: string;
+  readonly fieldErrors?: Record<string, string>;
 
-  constructor(message: string, statusCode = 500, errorCode?: string) {
+  constructor(
+    message: string,
+    statusCode = 500,
+    errorCode?: string,
+    fieldErrors?: Record<string, string>
+  ) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.errorCode = errorCode;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -57,6 +64,34 @@ function messageFromBody(body: unknown, status: number): string {
   return `Request failed with HTTP ${status}`;
 }
 
+function fieldErrorsFromBody(body: unknown): Record<string, string> | undefined {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (!Array.isArray(detail)) return undefined;
+  const errors: Record<string, string> = {};
+  for (const item of detail as FastApiValidationItem[]) {
+    const field = item.loc?.length ? String(item.loc[item.loc.length - 1]) : '';
+    if (field && item.msg) errors[field] = item.msg.replace(/^Value error, /, '');
+  }
+  return Object.keys(errors).length ? errors : undefined;
+}
+
+async function errorFromResponse(response: Response, hasToken: boolean): Promise<ApiError> {
+  const text = await response.text().catch(() => '');
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = { detail: text };
+  }
+  if (response.status === 401 && hasToken) apiSession.notifyUnauthorized();
+  return new ApiError(
+    messageFromBody(body, response.status),
+    response.status,
+    undefined,
+    fieldErrorsFromBody(body)
+  );
+}
+
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -68,11 +103,14 @@ export async function apiRequest<T>(
   if (options.signal?.aborted) controller.abort();
   else options.signal?.addEventListener('abort', abortFromCaller, { once: true });
 
-  const headers: Record<string, string> = {
-    ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...((options.headers as Record<string, string>) || {}),
-  };
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const headers = new Headers(options.headers);
+  if (isFormData) {
+    headers.delete('Content-Type');
+  } else if (options.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) headers.set('Authorization', `Bearer ${token}`);
 
   try {
     const response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
@@ -82,20 +120,43 @@ export async function apiRequest<T>(
     });
 
     if (!response.ok) {
-      const text = await response.text().catch(() => '');
-      let body: unknown = null;
-      try {
-        body = text ? JSON.parse(text) : null;
-      } catch {
-        body = { detail: text };
-      }
-      if (response.status === 401 && token) apiSession.notifyUnauthorized();
-      throw new ApiError(messageFromBody(body, response.status), response.status);
+      throw await errorFromResponse(response, Boolean(token));
     }
 
     if (response.status === 204) return undefined as T;
     const text = await response.text();
     return (text ? JSON.parse(text) : undefined) as T;
+  } catch (err) {
+    throw normalizeApiError(err);
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', abortFromCaller);
+  }
+}
+
+/** Authenticated binary response helper for endpoints that cannot be loaded with an <img> URL. */
+export async function apiRequestBlob(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<Blob> {
+  const token = apiSession.getToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_CONFIG.timeoutMs);
+  const abortFromCaller = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else options.signal?.addEventListener('abort', abortFromCaller, { once: true });
+
+  const headers = new Headers(options.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  try {
+    const response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+    if (!response.ok) throw await errorFromResponse(response, Boolean(token));
+    return await response.blob();
   } catch (err) {
     throw normalizeApiError(err);
   } finally {

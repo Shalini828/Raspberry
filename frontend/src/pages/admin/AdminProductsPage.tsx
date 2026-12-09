@@ -8,6 +8,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
+import { AdminBundlesPanel } from '@/components/admin/AdminBundlesPanel';
 import { ProductFormModal } from '@/components/admin/ProductFormModal';
 import { formatINR } from '@/utils/format';
 
@@ -17,10 +18,13 @@ export const AdminProductsPage: React.FC = () => {
   const addProduct = useAppStore((s) => s.addProduct);
   const updateProduct = useAppStore((s) => s.updateProduct);
   const deleteProduct = useAppStore((s) => s.deleteProduct);
+  const activeRole = useAppStore((s) => s.activeRole);
+  const canManageProducts = !isApiMode() || activeRole === 'admin';
 
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [activeTab, setActiveTab] = useState<'products' | 'bundles'>('products');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ProductCategory>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'active' | 'inactive' | 'out_of_stock'>('all');
 
@@ -53,22 +57,55 @@ export const AdminProductsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-extrabold text-ink-primary">Product Catalogue</h2>
+          <h2 className="text-2xl font-extrabold text-ink-primary">
+            {activeTab === 'products' ? 'Product Catalogue' : 'Product Bundles'}
+          </h2>
           <p className="text-sm text-ink-secondary">
-            Add, edit, price, activate/deactivate, or upload images for Campus Pantry SKUs
+            {activeTab === 'products'
+              ? canManageProducts
+                ? 'Add, edit, price, activate/deactivate, or upload images for Campus Pantry SKUs'
+                : 'View the product catalogue and current availability'
+              : canManageProducts
+                ? 'Manage curated product combinations and bundle pricing'
+                : 'View curated product combinations and bundle pricing'}
           </p>
         </div>
-        <Button
-          leftIcon={<Plus className="h-4 w-4" />}
-          onClick={() => {
-            setEditing(null);
-            setModalOpen(true);
-          }}
-        >
-          Add Product
-        </Button>
+        {activeTab === 'products' && canManageProducts && (
+          <Button
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => {
+              setEditing(null);
+              setModalOpen(true);
+            }}
+          >
+            Add Product
+          </Button>
+        )}
       </div>
 
+      <div role="tablist" aria-label="Product management sections" className="flex gap-2">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'products'}
+          onClick={() => setActiveTab('products')}
+          className={`min-h-11 rounded-control px-4 py-2 text-sm font-bold ${activeTab === 'products' ? 'bg-brand-orange-strong text-white' : 'bg-white text-ink-secondary'}`}
+        >
+          Products
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'bundles'}
+          onClick={() => setActiveTab('bundles')}
+          className={`min-h-11 rounded-control px-4 py-2 text-sm font-bold ${activeTab === 'bundles' ? 'bg-brand-orange-strong text-white' : 'bg-white text-ink-secondary'}`}
+        >
+          Bundles
+        </button>
+      </div>
+
+      {activeTab === 'products' ? (
+      <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div className="relative sm:col-span-2">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
@@ -107,11 +144,11 @@ export const AdminProductsPage: React.FC = () => {
               <p className="mt-1 break-all font-mono text-xs text-ink-secondary">{product.sku} · {product.category}</p>
               <div className="mt-2 flex items-center justify-between gap-2">
                 <div><span className="font-extrabold text-ink-primary">{formatINR(product.sellingPrice)}</span><span className="ml-2 text-xs text-ink-muted">MRP {formatINR(product.mrp)}</span></div>
-                <div className="flex shrink-0 items-center gap-1">
+                {canManageProducts && <div className="flex shrink-0 items-center gap-1">
                   <Button size="sm" variant="outline" aria-label={`Edit ${product.name}`} onClick={() => { setEditing(product); setModalOpen(true); }}><Edit2 className="h-4 w-4" /></Button>
                   <Button size="sm" variant="ghost" aria-label={product.isActive ? `Hide ${product.name}` : `Show ${product.name}`} onClick={() => updateProduct(product.id, { isActive: !product.isActive })}><Power className="h-4 w-4" /></Button>
                   <button type="button" aria-label={`Delete ${product.name}`} onClick={() => handleDelete(product)} className="touch-target rounded-lg text-ink-muted hover:bg-status-danger-bg hover:text-status-danger"><Trash2 className="h-4 w-4" /></button>
-                </div>
+                </div>}
               </div>
             </div>
           </Card>
@@ -129,7 +166,7 @@ export const AdminProductsPage: React.FC = () => {
                 <th scope="col">MRP</th>
                 <th scope="col">Selling Price</th>
                 <th scope="col">Status</th>
-                <th scope="col" className="text-right">Actions</th>
+                {canManageProducts && <th scope="col" className="text-right">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -167,7 +204,7 @@ export const AdminProductsPage: React.FC = () => {
                       {!product.isActive ? 'Inactive' : getAvailableQty(product.id) === 0 ? 'Out of stock' : `Active · ${getAvailableQty(product.id)} available`}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  {canManageProducts && <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       <Button
                         size="sm"
@@ -200,7 +237,7 @@ export const AdminProductsPage: React.FC = () => {
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>
@@ -209,18 +246,22 @@ export const AdminProductsPage: React.FC = () => {
       </Card>
       </>}
 
-      <ProductFormModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        editingProduct={editing}
-        onSave={(data, initialStock) => {
-          if (editing) {
-            void updateProduct(editing.id, data);
-          } else {
-            void addProduct(data, initialStock);
-          }
-        }}
-      />
+      {canManageProducts && (
+        <ProductFormModal
+          isOpen={modalOpen}
+          onClose={() => setModalOpen(false)}
+          editingProduct={editing}
+          onSave={(data, initialStock) => {
+            if (editing) {
+              void updateProduct(editing.id, data);
+            } else {
+              void addProduct(data, initialStock);
+            }
+          }}
+        />
+      )}
+      </>
+      ) : <AdminBundlesPanel />}
     </div>
   );
 };

@@ -16,6 +16,7 @@ import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomNavigation } from '@/components/mobile/BottomNavigation';
 import { MobilePageContainer } from '@/components/mobile/MobilePageContainer';
+import { NotificationBell } from '@/components/common/NotificationBell';
 
 const NAV_ITEMS = [
   { to: '/student/home', label: 'Home', icon: Home },
@@ -69,6 +70,7 @@ export const StudentLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <NotificationBell />
             <div className="hidden xl:block">
               <RoleSwitcher />
             </div>

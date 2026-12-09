@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,10 +18,13 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { INITIAL_STUDENTS, UNIVERSITIES } from '@/data/mockData';
 import { isApiMode } from '@/services/apiClient';
+import { backend2Api } from '@/services/api/backend2Api';
 import { useAppStore } from '@/store/useAppStore';
-import { UserRole } from '@/types';
+import { University, UserRole } from '@/types';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid college email address'),
@@ -33,7 +36,7 @@ const registerSchema = z.object({
   email: z.string().email('Enter a valid email address'),
   password: z.string().min(6, 'Minimum 6 characters required'),
   universityId: z.string().min(1, 'Select your university'),
-  hostelId: z.string().min(1, 'Select your hostel'),
+  hostelId: z.string(),
   studentRollNo: z.string().min(3, 'Enter your college roll / ID number'),
 });
 
@@ -58,10 +61,16 @@ export const AuthPage: React.FC = () => {
   const loginAttendant = useAppStore((s) => s.loginAttendant);
   const loginAdmin = useAppStore((s) => s.loginAdmin);
   const loginWithApi = useAppStore((s) => s.loginWithApi);
+  const registerWithApi = useAppStore((s) => s.registerWithApi);
   const apiMode = isApiMode();
   const [signingIn, setSigningIn] = useState(false);
   const pantries = useAppStore((s) => s.pantries);
   const students = useAppStore((s) => s.students);
+  const [registrationUniversities, setRegistrationUniversities] = useState<University[]>(
+    apiMode ? [] : UNIVERSITIES
+  );
+  const [loadingUniversities, setLoadingUniversities] = useState(apiMode);
+  const [universityLoadError, setUniversityLoadError] = useState<string | null>(null);
 
   const [attendantEmail, setAttendantEmail] = useState('ramesh.pantry@campuspantry.demo');
   const [attendantPantryId, setAttendantPantryId] = useState(pantries[0]?.id || '');
@@ -97,17 +106,44 @@ export const AuthPage: React.FC = () => {
       name: '',
       email: '',
       password: '',
-      universityId: UNIVERSITIES[0].id,
-      hostelId: UNIVERSITIES[0].hostels[0].id,
+      universityId: apiMode ? '' : UNIVERSITIES[0].id,
+      hostelId: apiMode ? '' : UNIVERSITIES[0].hostels[0]?.id ?? '',
       studentRollNo: '',
     },
   });
 
+  const loadRegistrationUniversities = async () => {
+    if (!apiMode) return;
+    setLoadingUniversities(true);
+    setUniversityLoadError(null);
+    try {
+      const options = await backend2Api.universities();
+      setRegistrationUniversities(options);
+      if (options.length === 0) setUniversityLoadError('No universities are currently available.');
+      const selectedId = registerForm.getValues('universityId');
+      if (!options.some((university) => university.id === selectedId)) {
+        registerForm.setValue('universityId', options[0]?.id ?? '', { shouldValidate: true });
+        registerForm.setValue('hostelId', options[0]?.hostels[0]?.id ?? '');
+      }
+    } catch (error) {
+      setUniversityLoadError(error instanceof Error ? error.message : 'Could not load universities.');
+    } finally {
+      setLoadingUniversities(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadRegistrationUniversities();
+  }, [apiMode]);
+
   const selectedUniId = registerForm.watch('universityId');
   const hostelOptions = useMemo(() => {
-    const uni = UNIVERSITIES.find((u) => u.id === selectedUniId) || UNIVERSITIES[0];
-    return uni.hostels.map((h) => ({ value: h.id, label: `${h.name} (${h.blockCode})` }));
-  }, [selectedUniId]);
+    const uni = registrationUniversities.find((u) => u.id === selectedUniId);
+    return (uni?.hostels ?? []).map((h) => ({
+      value: h.id,
+      label: h.blockCode ? `${h.name} (${h.blockCode})` : h.name,
+    }));
+  }, [registrationUniversities, selectedUniId]);
 
   const onLoginSubmit = (values: LoginFormValues) => {
     if (apiMode) {
@@ -130,8 +166,39 @@ export const AuthPage: React.FC = () => {
     }
   };
 
-  const onRegisterSubmit = (values: RegisterFormValues) => {
+  const onRegisterSubmit = async (values: RegisterFormValues) => {
     setAuthError(null);
+    if (apiMode) {
+      if (values.password.length < 8) {
+        registerForm.setError('password', { message: 'Password must be at least 8 characters.' });
+        return;
+      }
+      setSigningIn(true);
+      const result = await registerWithApi(values);
+      setSigningIn(false);
+      if (!result.success) {
+        setAuthError(result.message);
+        const fields: Record<string, keyof RegisterFormValues> = {
+          name: 'name',
+          email: 'email',
+          password: 'password',
+          university_id: 'universityId',
+          hostel_id: 'hostelId',
+          student_roll_no: 'studentRollNo',
+        };
+        Object.entries(result.fieldErrors ?? {}).forEach(([field, message]) => {
+          const formField = fields[field];
+          if (formField) registerForm.setError(formField, { message });
+        });
+        return;
+      }
+      navigate('/student/verification');
+      return;
+    }
+    if (!values.hostelId) {
+      registerForm.setError('hostelId', { message: 'Select your hostel' });
+      return;
+    }
     const res = registerStudent(values);
     if (!res.success) {
       setAuthError(res.message);
@@ -198,7 +265,7 @@ export const AuthPage: React.FC = () => {
                         : 'Register with your university and hostel details'}
                     </p>
                   </div>
-                  {!apiMode && <button
+                  <button
                     type="button"
                     onClick={() => {
                       setAuthMode(authMode === 'login' ? 'register' : 'login');
@@ -207,7 +274,7 @@ export const AuthPage: React.FC = () => {
                     className="text-xs font-bold text-brand-orange-hover hover:underline"
                   >
                     {authMode === 'login' ? 'New student? Register' : 'Already registered? Sign In'}
-                  </button>}
+                  </button>
                 </div>
 
                 {authError && (
@@ -268,7 +335,7 @@ export const AuthPage: React.FC = () => {
                     <Input
                       label="Password"
                       type="password"
-                      placeholder="Minimum 6 characters"
+                      placeholder={apiMode ? 'Minimum 8 characters' : 'Minimum 6 characters'}
                       leftIcon={<Lock className="h-4 w-4" />}
                       error={registerForm.formState.errors.password?.message}
                       {...registerForm.register('password')}
@@ -276,14 +343,13 @@ export const AuthPage: React.FC = () => {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Select
                         label="University"
-                        options={UNIVERSITIES.map((u) => ({ value: u.id, label: u.name }))}
+                        options={registrationUniversities.map((u) => ({ value: u.id, label: u.name }))}
+                        disabled={loadingUniversities || registrationUniversities.length === 0}
                         error={registerForm.formState.errors.universityId?.message}
                         {...registerForm.register('universityId', {
                           onChange: (e) => {
-                            const uni = UNIVERSITIES.find((u) => u.id === e.target.value);
-                            if (uni?.hostels[0]) {
-                              registerForm.setValue('hostelId', uni.hostels[0].id);
-                            }
+                            const uni = registrationUniversities.find((u) => u.id === e.target.value);
+                            registerForm.setValue('hostelId', uni?.hostels[0]?.id ?? '');
                           },
                         })}
                       />
@@ -291,10 +357,28 @@ export const AuthPage: React.FC = () => {
                         label="Hostel"
                         options={hostelOptions}
                         error={registerForm.formState.errors.hostelId?.message}
+                        disabled={loadingUniversities || (apiMode && hostelOptions.length === 0)}
                         {...registerForm.register('hostelId')}
                       />
                     </div>
-                    <Button type="submit" size="lg" className="w-full">
+                    {loadingUniversities && <LoadingSpinner label="Loading universities…" />}
+                    {universityLoadError && apiMode && (
+                      <div className="space-y-2" role="alert">
+                        <EmptyState
+                          title="University list unavailable"
+                          description={universityLoadError}
+                          actionLabel="Retry"
+                          onAction={() => void loadRegistrationUniversities()}
+                        />
+                      </div>
+                    )}
+                    <Button
+                      type="submit"
+                      size="lg"
+                      className="w-full"
+                      disabled={signingIn || (apiMode && (loadingUniversities || registrationUniversities.length === 0))}
+                      isLoading={signingIn}
+                    >
                       Register & Proceed to Verification
                     </Button>
                   </form>

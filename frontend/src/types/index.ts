@@ -41,6 +41,9 @@ export interface StudentAccount {
   hostelId: string;
   studentRollNo: string;
   verificationStatus: VerificationStatus;
+  verificationMethod?: 'institutional_email' | 'id_card' | null;
+  verificationValidUntil?: string;
+  verificationAttemptsRemaining?: number;
   institutionalEmailVerified: boolean;
   idCardFileName?: string;
   rejectionReason?: string;
@@ -60,6 +63,18 @@ export interface AdminAccount {
   name: string;
   email: string;
   title: string;
+}
+
+export interface NotificationItem {
+  notificationId: number;
+  notificationType: string;
+  title: string;
+  message: string;
+  relatedEntityType: string | null;
+  relatedEntityId: number | null;
+  isRead: boolean;
+  createdAt: string | null;
+  readAt: string | null;
 }
 
 export type PantryStatus = 'open' | 'closed' | 'maintenance';
@@ -121,7 +136,7 @@ export interface CartItem {
 
 export type PaymentMethod = 'upi' | 'swiggy_pay' | 'card' | 'netbanking';
 
-export type PaymentStatus = 'paid' | 'failed' | 'pending';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'unpaid';
 
 // preparing: paid, the pantry is packing it (API mode: the counter marks it ready).
 export type CollectionStatus = 'preparing' | 'ready_for_collection' | 'collected' | 'cancelled';
@@ -166,6 +181,8 @@ export interface Order {
   paymentStatus: PaymentStatus;
   transactionId: string;
   collectionStatus: CollectionStatus;
+  /** API mode: the raw order status used by backend cancellation policy. */
+  backendStatus?: string;
   createdAt: string;
   collectedAt?: string;
   collectedBy?: string;

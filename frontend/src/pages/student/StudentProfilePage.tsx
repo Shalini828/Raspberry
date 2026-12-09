@@ -13,6 +13,8 @@ import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { isApiMode } from '@/services/apiClient';
+import { canStudentShop } from '@/utils/studentVerification';
 
 export const StudentProfilePage: React.FC = () => {
   const navigate = useNavigate();
@@ -23,6 +25,11 @@ export const StudentProfilePage: React.FC = () => {
 
   const student = students.find((s) => s.id === currentStudentId);
   if (!student) return null;
+  const canShop = canStudentShop(student.verificationStatus, student.verificationMethod, isApiMode());
+  const emailOnlyVerified =
+    isApiMode() &&
+    student.verificationStatus === 'verified' &&
+    student.verificationMethod === 'institutional_email';
 
   const university = UNIVERSITIES.find((u) => u.id === student.universityId);
   const hostel = university?.hostels.find((h) => h.id === student.hostelId);
@@ -40,14 +47,14 @@ export const StudentProfilePage: React.FC = () => {
                 <h1 className="text-xl font-extrabold text-ink-primary">{student.name}</h1>
                 <Badge
                   variant={
-                    student.verificationStatus === 'verified'
+                    canShop
                       ? 'success'
-                      : student.verificationStatus === 'pending'
-                        ? 'warning'
-                        : 'danger'
+                      : student.verificationStatus === 'rejected'
+                        ? 'danger'
+                        : 'warning'
                   }
                 >
-                  {student.verificationStatus.toUpperCase()}
+                  {emailOnlyVerified ? 'EMAIL VERIFIED · ID REQUIRED' : student.verificationStatus.toUpperCase()}
                 </Badge>
               </div>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-secondary">
@@ -59,8 +66,10 @@ export const StudentProfilePage: React.FC = () => {
                 {university?.name} • {hostel?.name}
               </p>
               <p className="mt-2 max-w-xl text-sm text-ink-secondary">
-                {student.verificationStatus === 'verified'
-                  ? 'Your student status is verified and you can place pantry orders.'
+                {emailOnlyVerified
+                  ? 'Your institutional email is confirmed. Submit an ID card before you can access pantry shopping.'
+                  : canShop
+                    ? 'Your student ID is verified and you can place pantry orders.'
                   : student.verificationStatus === 'pending'
                     ? 'Verification is pending. Pantry ordering remains unavailable until review is complete.'
                     : 'Verification was not approved. Review your details or submit the required information again.'}

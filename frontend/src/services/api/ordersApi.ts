@@ -24,7 +24,7 @@ interface OrderLineDto {
 
 export interface OrderViewDto {
   order_id: number;
-  status: string; // pending | confirmed | ready | collected | expired | cancelled
+  status: string; // pending | confirmed | ready | collected | expired | refund_pending | cancelled
   pantry_id: number;
   pantry_name: string;
   pantry_location: string | null;
@@ -84,13 +84,15 @@ const FRONTEND_METHOD: Record<string, PaymentMethod> = {
 function toCollectionStatus(status: string): CollectionStatus {
   if (status === 'ready') return 'ready_for_collection';
   if (status === 'collected') return 'collected';
-  if (status === 'expired' || status === 'cancelled') return 'cancelled';
+  if (status === 'expired' || status === 'refund_pending' || status === 'cancelled') return 'cancelled';
   return 'preparing'; // pending (awaiting payment) and confirmed (paid, being packed)
 }
 
 function toPaymentStatus(status: string): PaymentStatus {
-  if (status === 'paid') return 'paid';
+  if (status === 'paid' || status === 'success') return 'paid';
   if (status === 'failed') return 'failed';
+  if (status === 'refunded') return 'refunded';
+  if (status === 'unpaid') return 'unpaid';
   return 'pending';
 }
 
@@ -135,6 +137,7 @@ export function toOrder(dto: OrderViewDto, products: Product[] = [], extra: Part
     paymentStatus: toPaymentStatus(dto.payment_status),
     transactionId: dto.transaction_id ?? '',
     collectionStatus: toCollectionStatus(dto.status),
+    backendStatus: dto.status,
     createdAt: dto.created_at ?? new Date().toISOString(),
     collectedAt: dto.collected_at ?? undefined,
     collectedBy: dto.collected_by_name ?? undefined,
@@ -181,6 +184,9 @@ export const ordersApi = {
 
   myOrder: (orderId: string) => api.get<OrderViewDto>(`/orders/${toApiId(orderId)}`),
 
+  cancelStudent: (orderId: string) =>
+    api.post<OrderViewDto>(`/orders/${toApiId(orderId)}/cancel`),
+
   payDemo(orderId: string, method: PaymentMethod, simulateSuccess: boolean): Promise<DemoPaymentDto> {
     return api.post<DemoPaymentDto>(`/orders/${toApiId(orderId)}/pay`, {
       payment_method: SERVER_METHOD[method],
@@ -201,6 +207,9 @@ export const ordersApi = {
   },
 
   markReady: (orderId: string) => api.post<OrderViewDto>(`/admin/orders/${toApiId(orderId)}/ready`),
+
+  cancelStaff: (orderId: string) =>
+    api.post<OrderViewDto>(`/admin/orders/${toApiId(orderId)}/cancel`),
 
   lookup: (code: string, pantryId?: string) =>
     api.post<OrderViewDto>('/admin/orders/lookup', {

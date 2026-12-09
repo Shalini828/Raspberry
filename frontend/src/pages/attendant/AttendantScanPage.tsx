@@ -19,6 +19,8 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { ReceiptVerificationCard } from '@/components/pantry/ReceiptVerificationCard';
+import { OrderCancellationModal } from '@/components/orders/OrderCancellationModal';
+import { canStaffCancelOrder } from '@/utils/orderStatus';
 
 export const AttendantScanPage: React.FC = () => {
   const location = useLocation();
@@ -32,6 +34,7 @@ export const AttendantScanPage: React.FC = () => {
   const lookupReceipt = useAppStore((s) => s.lookupReceipt);
   const markOrderReady = useAppStore((s) => s.markOrderReady);
   const confirmPickup = useAppStore((s) => s.confirmPickup);
+  const cancelStaffOrder = useAppStore((s) => s.cancelStaffOrder);
   const apiMode = isApiMode();
   const isAdminCounter = activeRole === 'admin' || activeRole === 'pantry_manager';
 
@@ -41,6 +44,9 @@ export const AttendantScanPage: React.FC = () => {
   const counterPantryId = isAdminCounter ? undefined : activePantryId;
   const [scannedCode, setScannedCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cancelCandidate, setCancelCandidate] = useState<Order | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const [manualCode, setManualCode] = useState(prefillCode || '');
   const [verifiedOrder, setVerifiedOrder] = useState<Order | null>(null);
@@ -50,6 +56,8 @@ export const AttendantScanPage: React.FC = () => {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraHint, setCameraHint] = useState<string | null>(null);
+  const canUseStaffCancellation =
+    activeRole === 'admin' || activeRole === 'pantry_manager' || activeRole === 'attendant';
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const scanInProgressRef = useRef(false);
@@ -196,6 +204,25 @@ export const AttendantScanPage: React.FC = () => {
     setSuccessBanner(res.message);
     if (res.order) {
       setVerifiedOrder(res.order);
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!cancelCandidate || cancelBusy) return;
+    setCancelBusy(true);
+    setCancelError(null);
+    try {
+      const result = await cancelStaffOrder(cancelCandidate.id);
+      if (!result.success) {
+        setCancelError(result.message);
+        return;
+      }
+      setVerifiedOrder(result.order ?? cancelCandidate);
+      setRejectedOrder(null);
+      setSuccessBanner(result.message);
+      setCancelCandidate(null);
+    } finally {
+      setCancelBusy(false);
     }
   };
 
@@ -357,6 +384,14 @@ export const AttendantScanPage: React.FC = () => {
               order={verifiedOrder}
               onConfirmHandover={(id) => void handleConfirmHandover(id)}
               onMarkReady={apiMode ? (id) => void handleMarkReady(id) : undefined}
+              onCancelOrder={
+                apiMode && canUseStaffCancellation && canStaffCancelOrder(verifiedOrder)
+                  ? () => {
+                      setCancelError(null);
+                      setCancelCandidate(verifiedOrder);
+                    }
+                  : undefined
+              }
               busy={busy}
             />
           ) : (
@@ -376,6 +411,20 @@ export const AttendantScanPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      <OrderCancellationModal
+        order={cancelCandidate}
+        isOpen={Boolean(cancelCandidate)}
+        isLoading={cancelBusy}
+        error={cancelError}
+        onClose={() => {
+          if (!cancelBusy) {
+            setCancelCandidate(null);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={() => void handleCancelOrder()}
+      />
     </div>
   );
 };

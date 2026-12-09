@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Boxes,
@@ -13,6 +13,8 @@ import {
   Tag,
   X,
   QrCode,
+  UserCheck,
+  Truck,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { ApiStatusBanner } from '@/components/common/ApiStatusBanner';
@@ -21,25 +23,81 @@ import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
 import { MobileHeader } from '@/components/mobile/MobileHeader';
 import { MobilePageContainer } from '@/components/mobile/MobilePageContainer';
+import { isApiMode, normalizeApiError } from '@/services/apiClient';
+import { verificationAdminApi } from '@/services/api/verificationAdminApi';
+import { NotificationBell } from '@/components/common/NotificationBell';
 
 const ADMIN_NAV = [
   { to: '/admin/overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
+  { to: '/admin/suppliers', label: 'Suppliers & Restocking', icon: Truck },
   { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
+  { to: '/admin/verifications', label: 'Verification Queue', icon: UserCheck },
   { to: '/admin/pickup', label: 'Pickup', icon: QrCode },
   { to: '/admin/pantries', label: 'Pantries', icon: Store },
   { to: '/admin/offers', label: 'Offers', icon: Tag },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
+const MANAGER_NAV_PATHS = new Set([
+  '/admin/overview',
+  '/admin/products',
+  '/admin/inventory',
+  '/admin/suppliers',
+  '/admin/orders',
+  '/admin/pickup',
+  '/admin/pantries',
+  '/admin/offers',
+]);
+
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const apiMode = isApiMode();
+  const onVerificationQueue = location.pathname.startsWith('/admin/verifications');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [verificationCountError, setVerificationCountError] = useState<string | null>(null);
   const sidebarRef = useRef<HTMLElement>(null);
+  const activeRole = useAppStore((s) => s.activeRole);
   const adminAccount = useAppStore((s) => s.adminAccount);
+  const pendingVerificationCount = useAppStore((s) => s.pendingVerificationCount);
+  const setPendingVerificationCount = useAppStore((s) => s.setPendingVerificationCount);
   const logout = useAppStore((s) => s.logout);
+
+  useEffect(() => {
+    let active = true;
+    if (!apiMode || activeRole !== 'admin') {
+      setPendingVerificationCount(null);
+      setVerificationCountError(null);
+      return () => {
+        active = false;
+      };
+    }
+    if (onVerificationQueue) {
+      setVerificationCountError(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    void verificationAdminApi.pending()
+      .then((attempts) => {
+        if (!active) return;
+        setPendingVerificationCount(attempts.length);
+        setVerificationCountError(null);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setPendingVerificationCount(null);
+        setVerificationCountError(normalizeApiError(error).message);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeRole, apiMode, onVerificationQueue, setPendingVerificationCount]);
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -83,9 +141,18 @@ export const AdminLayout: React.FC = () => {
     };
   }, [sidebarOpen]);
 
+  const visibleNav = activeRole === 'pantry_manager'
+    ? ADMIN_NAV.filter(({ to }) => MANAGER_NAV_PATHS.has(to))
+    : ADMIN_NAV;
+
   const renderLinks = (onClick?: () => void) => (
     <nav className="space-y-1">
-      {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
+      {verificationCountError && (
+        <p role="alert" className="rounded-control bg-status-danger-bg px-3 py-2 text-xs text-status-danger">
+          Verification count unavailable: {verificationCountError}
+        </p>
+      )}
+      {visibleNav.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -99,7 +166,12 @@ export const AdminLayout: React.FC = () => {
           }
         >
           <Icon className="h-4 w-4 shrink-0" />
-          <span>{label}</span>
+          <span className="min-w-0 flex-1">{label}</span>
+          {to === '/admin/verifications' && apiMode && pendingVerificationCount !== null && (
+            <span aria-label={`${pendingVerificationCount} pending verifications`} className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">
+              {pendingVerificationCount}
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>
@@ -180,7 +252,12 @@ export const AdminLayout: React.FC = () => {
             className="sticky top-0 z-20 border-b border-surface-border bg-white/95 backdrop-blur-md lg:hidden"
             safeArea={false}
             leading={<button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open admin navigation" aria-expanded={sidebarOpen} className="touch-target -ml-2 rounded-xl border border-surface-border text-ink-secondary hover:bg-surface-subtle"><Menu className="h-5 w-5" /></button>}
-            actions={<div className="hidden sm:block"><RoleSwitcher /></div>}
+            actions={
+              <div className="flex items-center gap-2">
+                <NotificationBell />
+                <div className="hidden sm:block"><RoleSwitcher /></div>
+              </div>
+            }
           />
 
           <header className="safe-area-top sticky top-0 z-20 hidden items-center justify-between gap-3 border-b border-surface-border bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:flex">
@@ -197,6 +274,7 @@ export const AdminLayout: React.FC = () => {
 
             <div className="flex items-center gap-2.5">
               <RoleSwitcher />
+              <NotificationBell />
               <button
                 type="button"
                 onClick={() => {

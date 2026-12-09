@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, PackageCheck, QrCode, Search } from 'lucide-react';
+import { Eye, PackageCheck, QrCode, Search, XCircle } from 'lucide-react';
 import { CollectionStatus, Order } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/common/Badge';
@@ -9,19 +9,48 @@ import { Card } from '@/components/common/Card';
 import { Modal } from '@/components/common/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { formatDateTime, formatINR } from '@/utils/format';
-import { orderStatusBadge } from '@/utils/orderStatus';
+import { OrderCancellationModal } from '@/components/orders/OrderCancellationModal';
+import { canStaffCancelOrder, orderStatusBadge, paymentStatusBadge } from '@/utils/orderStatus';
+import { isApiMode } from '@/services/apiClient';
 
 export const AdminOrdersPage: React.FC = () => {
   const orders = useAppStore((s) => s.orders);
   const markOrderReady = useAppStore((s) => s.markOrderReady);
+  const cancelStaffOrder = useAppStore((s) => s.cancelStaffOrder);
+  const activeRole = useAppStore((s) => s.activeRole);
+  const apiMode = isApiMode();
   const navigate = useNavigate();
   const [readyingId, setReadyingId] = useState<string | null>(null);
+  const [cancelCandidate, setCancelCandidate] = useState<Order | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
   const handleMarkReady = async (orderId: string) => {
     setReadyingId(orderId);
     await markOrderReady(orderId);
     setReadyingId(null);
   };
   const canMarkReady = (order: Order) => order.paymentStatus === 'paid' && order.collectionStatus === 'preparing';
+  const canCancelAsAdmin = (order: Order) =>
+    apiMode &&
+    (activeRole === 'admin' || activeRole === 'pantry_manager') &&
+    canStaffCancelOrder(order);
+  const handleCancelOrder = async () => {
+    if (!cancelCandidate || cancelBusy) return;
+    setCancelBusy(true);
+    setCancelError(null);
+    try {
+      const result = await cancelStaffOrder(cancelCandidate.id);
+      if (result.success) {
+        setActionMessage(result.message);
+        setCancelCandidate(null);
+      } else {
+        setCancelError(result.message);
+      }
+    } finally {
+      setCancelBusy(false);
+    }
+  };
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | CollectionStatus>(
     'all'
@@ -56,6 +85,8 @@ export const AdminOrdersPage: React.FC = () => {
           Scan receipt for pickup
         </Button>
       </div>
+
+      {actionMessage && <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">{actionMessage}</p>}
 
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,7 +133,9 @@ export const AdminOrdersPage: React.FC = () => {
       <p role="status" className="text-xs text-ink-secondary">Showing {filteredOrders.length} of {orders.length} orders.</p>
       {filteredOrders.length === 0 ? <EmptyState title="No matching orders" description="Try another search or collection status filter." actionLabel="Clear filters" onAction={() => { setSearch(''); setStatusFilter('all'); }} /> : <>
       <div className="space-y-3 xl:hidden">
-        {filteredOrders.map((order) => (
+        {filteredOrders.map((order) => {
+          const payment = paymentStatusBadge(order.paymentStatus);
+          return (
           <Card key={`mobile-${order.id}`} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -114,18 +147,20 @@ export const AdminOrdersPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
               <div className="min-w-0"><p className="text-ink-muted">Student</p><p className="break-words font-semibold text-ink-primary">{order.studentName}</p></div>
               <div className="min-w-0"><p className="text-ink-muted">Pantry</p><p className="break-words font-semibold text-ink-primary">{order.pantryName}</p></div>
-              <div><p className="text-ink-muted">Payment</p><Badge variant={order.paymentStatus === 'paid' ? 'success' : order.paymentStatus === 'pending' ? 'warning' : 'danger'}>{order.paymentStatus.toUpperCase()}</Badge></div>
+              <div><p className="text-ink-muted">Payment</p><Badge variant={payment.variant}>{payment.label}</Badge></div>
               <div><p className="text-ink-muted">Collection</p><Badge variant={orderStatusBadge(order).variant}>{orderStatusBadge(order).label}</Badge></div>
             </div>
             <div className="flex items-center justify-between border-t border-surface-border pt-2">
               <p className="text-xs text-ink-muted">{formatDateTime(order.createdAt)}</p>
               <div className="flex gap-2">
                 {canMarkReady(order) && <Button size="sm" isLoading={readyingId === order.id} onClick={() => void handleMarkReady(order.id)} leftIcon={<PackageCheck className="h-3.5 w-3.5" />}>Mark ready</Button>}
+                {canCancelAsAdmin(order) && <Button size="sm" variant="danger" onClick={() => { setCancelCandidate(order); setCancelError(null); }} leftIcon={<XCircle className="h-3.5 w-3.5" />}>Cancel</Button>}
                 <Button size="sm" variant="outline" onClick={() => setSelectedOrder(order)} leftIcon={<Eye className="h-3.5 w-3.5" />}>Inspect</Button>
               </div>
             </div>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       <Card padding="none" className="hidden overflow-hidden xl:block">
@@ -144,7 +179,9 @@ export const AdminOrdersPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredOrders.map((order) => (
+              {filteredOrders.map((order) => {
+                const payment = paymentStatusBadge(order.paymentStatus);
+                return (
                 <tr key={order.id} className="hover:bg-surface-canvas/70">
                   <td className="px-4 py-3">
                     <p className="font-mono text-xs font-bold text-ink-primary">{order.id}</p>
@@ -161,7 +198,7 @@ export const AdminOrdersPage: React.FC = () => {
                     {formatINR(order.totalAmount)}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge variant={order.paymentStatus === 'paid' ? 'success' : order.paymentStatus === 'pending' ? 'warning' : 'danger'}>{order.paymentStatus.toUpperCase()}</Badge>
+                    <Badge variant={payment.variant}>{payment.label}</Badge>
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant={orderStatusBadge(order).variant}>{orderStatusBadge(order).label}</Badge>
@@ -180,6 +217,19 @@ export const AdminOrdersPage: React.FC = () => {
                         Mark ready
                       </Button>
                     )}
+                    {canCancelAsAdmin(order) && (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => {
+                          setCancelCandidate(order);
+                          setCancelError(null);
+                        }}
+                        leftIcon={<XCircle className="h-3.5 w-3.5" />}
+                      >
+                        Cancel
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
@@ -190,7 +240,8 @@ export const AdminOrdersPage: React.FC = () => {
                     </Button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -211,7 +262,7 @@ export const AdminOrdersPage: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <Badge variant="neutral">Receipt: {selectedOrder.receiptCode}</Badge>
-              <Badge variant="success">Payment: {selectedOrder.paymentStatus}</Badge>
+              <Badge variant={paymentStatusBadge(selectedOrder.paymentStatus).variant}>Payment: {paymentStatusBadge(selectedOrder.paymentStatus).label}</Badge>
               <Badge variant={orderStatusBadge(selectedOrder).variant}>{orderStatusBadge(selectedOrder).label}</Badge>
             </div>
 
@@ -239,13 +290,33 @@ export const AdminOrdersPage: React.FC = () => {
                 <span>{formatINR(selectedOrder.taxAmount)}</span>
               </div>
               <div className="flex justify-between border-t border-surface-border pt-2 text-sm font-extrabold text-ink-primary">
-                <span>Total Paid</span>
+                <span>
+                  {selectedOrder.paymentStatus === 'refunded'
+                    ? 'Total Refunded'
+                    : selectedOrder.paymentStatus === 'paid'
+                      ? 'Total Paid'
+                      : 'Order Total'}
+                </span>
                 <span>{formatINR(selectedOrder.totalAmount)}</span>
               </div>
             </div>
           </div>
         )}
       </Modal>
+
+      <OrderCancellationModal
+        order={cancelCandidate}
+        isOpen={Boolean(cancelCandidate)}
+        isLoading={cancelBusy}
+        error={cancelError}
+        onClose={() => {
+          if (!cancelBusy) {
+            setCancelCandidate(null);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={() => void handleCancelOrder()}
+      />
     </div>
   );
 };

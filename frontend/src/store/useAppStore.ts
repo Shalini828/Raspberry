@@ -6,6 +6,7 @@ import {
   CartItem,
   Offer,
   Order,
+  NotificationItem,
   Pantry,
   PantryInventoryItem,
   PaymentMethod,
@@ -29,6 +30,7 @@ import { orderService } from '@/services/orderService';
 import { pantryService } from '@/services/pantryService';
 import { isApiMode, normalizeApiError } from '@/services/apiClient';
 import { authApi } from '@/services/api/authApi';
+import { RegisterStudentInput } from '@/services/api/authApi';
 import {
   AlertsDto,
   backend2Api,
@@ -39,10 +41,13 @@ import {
 } from '@/services/api/backend2Api';
 import { apiSession } from '@/services/api/session';
 import { ordersApi, toOrder } from '@/services/api/ordersApi';
+import { StudentVerificationStatus, verificationApi } from '@/services/api/verificationApi';
+import { notificationsApi, NotificationDto } from '@/services/api/notificationsApi';
 import { isProductExpired } from '@/utils/format';
 import { encodePantryQr } from '@/utils/qrPayload';
 
 const API_MODE = isApiMode();
+let restoreInFlight: Promise<void> | null = null;
 
 /** Status of server calls in API mode, shown by <ApiStatusBanner />. */
 export interface ApiStatus {
@@ -60,11 +65,29 @@ function ymdInDays(days: number): string {
 interface AppState {
   // API mode (VITE_APP_MODE=api)
   apiStatus: ApiStatus;
+  pendingVerificationCount: number | null;
+  setPendingVerificationCount: (count: number | null) => void;
+  notifications: NotificationItem[];
+  notificationsOwner: string | null;
+  notificationsLoading: boolean;
+  notificationsError: string | null;
+  notificationActionIds: number[];
+  notificationsMarkingAll: boolean;
+  setNotificationsOwner: (owner: string | null) => void;
+  fetchNotifications: () => Promise<void>;
+  markNotificationRead: (notificationId: number) => Promise<boolean>;
+  markAllNotificationsRead: () => Promise<boolean>;
+  clearNotifications: () => void;
   loginWithApi: (
     role: UserRole,
     email: string,
     password: string
   ) => Promise<{ success: boolean; message: string; verified?: boolean }>;
+  registerWithApi: (
+    payload: RegisterStudentInput
+  ) => Promise<{ success: boolean; message: string; fieldErrors?: Record<string, string> }>;
+  restoreApiSession: () => Promise<void>;
+  refreshStudentVerification: () => Promise<StudentVerificationStatus | null>;
   refreshFromApi: () => Promise<void>;
   loadPantryCatalogue: (pantryId: string) => Promise<void>;
   clearApiStatus: () => void;
@@ -139,6 +162,8 @@ interface AppState {
   }) => Promise<{ success: boolean; order: Order | null; message: string; transactionId: string }>;
   /** API mode: reloads one of the student's orders with its receipt number and pickup QR. */
   loadOrderReceipt: (orderId: string) => Promise<boolean>;
+  cancelStudentOrder: (orderId: string) => Promise<OrderCancellationActionResult>;
+  cancelStaffOrder: (orderId: string) => Promise<OrderCancellationActionResult>;
 
   // Actions: Attendant
   setAttendantPantry: (pantryId: string) => void;
@@ -162,6 +187,12 @@ interface AppState {
   updateOffer: (offerId: string, updates: Partial<Offer>) => Promise<boolean>;
   deleteOffer: (offerId: string) => Promise<boolean>;
   resetDemoState: () => void;
+}
+
+interface OrderCancellationActionResult {
+  success: boolean;
+  message: string;
+  order?: Order;
 }
 
 // In API mode the app starts empty and loads everything from the server after sign-in.
@@ -264,6 +295,60 @@ export const useAppStore = create<AppState>()(
 
       const inventoryRow = (inventoryId: string) => get().inventory.find((i) => i.id === inventoryId);
       let refreshInFlight: Promise<void> | null = null;
+      let notificationsGeneration = 0;
+
+      const clearNotificationState = () => {
+        notificationsGeneration += 1;
+        set({
+          notifications: [],
+          notificationsOwner: null,
+          notificationsLoading: false,
+          notificationsError: null,
+          notificationActionIds: [],
+          notificationsMarkingAll: false,
+        });
+      };
+
+      const toNotification = (item: NotificationDto): NotificationItem => ({
+        notificationId: item.notification_id,
+        notificationType: item.notification_type,
+        title: item.title,
+        message: item.message,
+        relatedEntityType: item.related_entity_type,
+        relatedEntityId: item.related_entity_id,
+        isRead: item.is_read,
+        createdAt: item.created_at,
+        readAt: item.read_at,
+      });
+
+      const applyApiAccount = (account: Awaited<ReturnType<typeof authApi.me>>) => {
+        clearNotificationState();
+        if (account.role === 'student') {
+          set({
+            activeRole: 'student',
+            students: [account.student],
+            currentStudentId: account.student.id,
+            attendantAccount: null,
+            adminAccount: null,
+            cart: [],
+            appliedPromoCode: '',
+          });
+        } else if (account.role === 'admin' || account.role === 'pantry_manager') {
+          set({
+            activeRole: account.role,
+            adminAccount: account.admin,
+            attendantAccount: null,
+            currentStudentId: null,
+          });
+        } else {
+          set({
+            activeRole: 'attendant',
+            attendantAccount: account.attendant,
+            adminAccount: null,
+            currentStudentId: null,
+          });
+        }
+      };
 
       return {
       activeRole: null,
@@ -274,37 +359,206 @@ export const useAppStore = create<AppState>()(
       cart: [],
       appliedPromoCode: '',
       apiStatus: { loading: false, error: null, notice: null },
+      pendingVerificationCount: null,
+      setPendingVerificationCount: (count) => set({ pendingVerificationCount: count }),
+      notifications: [],
+      notificationsOwner: null,
+      notificationsLoading: false,
+      notificationsError: null,
+      notificationActionIds: [],
+      notificationsMarkingAll: false,
+      setNotificationsOwner: (owner) => {
+        if (get().notificationsOwner === owner) return;
+        notificationsGeneration += 1;
+        set({
+          notifications: [],
+          notificationsOwner: owner,
+          notificationsLoading: false,
+          notificationsError: null,
+          notificationActionIds: [],
+          notificationsMarkingAll: false,
+        });
+      },
+      fetchNotifications: async () => {
+        if (!isApiMode()) return;
+        const owner = get().notificationsOwner;
+        if (!owner || get().notificationsLoading) return;
+        const generation = notificationsGeneration;
+        set({ notificationsLoading: true, notificationsError: null });
+        try {
+          const items = (await notificationsApi.list()).map(toNotification);
+          if (generation !== notificationsGeneration || get().notificationsOwner !== owner) return;
+          set({ notifications: items, notificationsLoading: false, notificationsError: null });
+        } catch (error) {
+          if (generation !== notificationsGeneration || get().notificationsOwner !== owner) return;
+          set({
+            notificationsLoading: false,
+            notificationsError: normalizeApiError(error).message,
+          });
+        }
+      },
+      markNotificationRead: async (notificationId) => {
+        if (
+          !isApiMode() ||
+          !get().notificationsOwner ||
+          get().notificationsMarkingAll ||
+          get().notificationActionIds.includes(notificationId)
+        ) return false;
+        const existing = get().notifications.find((item) => item.notificationId === notificationId);
+        if (!existing || existing.isRead) return false;
+        const owner = get().notificationsOwner;
+        const generation = notificationsGeneration;
+        set((state) => ({
+          notificationActionIds: [...state.notificationActionIds, notificationId],
+          notificationsError: null,
+        }));
+        try {
+          const updated = toNotification(await notificationsApi.markRead(notificationId));
+          if (generation !== notificationsGeneration || get().notificationsOwner !== owner) return false;
+          set((state) => ({
+            notifications: state.notifications.map((item) =>
+              item.notificationId === notificationId ? updated : item
+            ),
+            notificationsError: null,
+          }));
+          return true;
+        } catch (error) {
+          if (generation === notificationsGeneration && get().notificationsOwner === owner) {
+            set({ notificationsError: normalizeApiError(error).message });
+          }
+          return false;
+        } finally {
+          if (generation === notificationsGeneration) {
+            set((state) => ({
+              notificationActionIds: state.notificationActionIds.filter((id) => id !== notificationId),
+            }));
+          }
+        }
+      },
+      markAllNotificationsRead: async () => {
+        if (
+          !isApiMode() ||
+          !get().notificationsOwner ||
+          get().notificationsMarkingAll ||
+          get().notificationActionIds.length > 0 ||
+          !get().notifications.some((item) => !item.isRead)
+        ) return false;
+        const owner = get().notificationsOwner;
+        const generation = notificationsGeneration;
+        set({ notificationsMarkingAll: true, notificationsError: null });
+        try {
+          await notificationsApi.markAllRead();
+          if (generation !== notificationsGeneration || get().notificationsOwner !== owner) return false;
+          set((state) => ({
+            notifications: state.notifications.map((item) => ({ ...item, isRead: true })),
+            notificationsMarkingAll: false,
+            notificationsError: null,
+          }));
+          return true;
+        } catch (error) {
+          if (generation === notificationsGeneration && get().notificationsOwner === owner) {
+            set({
+              notificationsMarkingAll: false,
+              notificationsError: normalizeApiError(error).message,
+            });
+          }
+          return false;
+        } finally {
+          if (generation === notificationsGeneration && get().notificationsMarkingAll) {
+            set({ notificationsMarkingAll: false });
+          }
+        }
+      },
+      clearNotifications: clearNotificationState,
 
       clearApiStatus: () => set({ apiStatus: { loading: false, error: null, notice: null } }),
+
+      restoreApiSession: async () => {
+        if (!API_MODE || !apiSession.getToken()) return;
+        if (restoreInFlight) return restoreInFlight;
+        restoreInFlight = (async () => {
+          try {
+            const account = await authApi.me();
+            applyApiAccount(account);
+            if (account.role === 'student') await get().refreshStudentVerification();
+          } catch (err) {
+            set({ apiStatus: { loading: false, error: normalizeApiError(err).message, notice: null } });
+          }
+        })().finally(() => {
+          restoreInFlight = null;
+        });
+        return restoreInFlight;
+      },
+
+      refreshStudentVerification: async () => {
+        if (!API_MODE || get().activeRole !== 'student') return null;
+        try {
+          const result = await verificationApi.status();
+          const studentId = get().currentStudentId;
+          if (studentId) {
+            set((state) => ({
+              students: state.students.map((student) =>
+                student.id === studentId
+                  ? {
+                      ...student,
+                      verificationStatus: result.status,
+                      verificationMethod: result.verification_method,
+                      verificationValidUntil: result.valid_until ?? undefined,
+                      verificationAttemptsRemaining: result.attempts_remaining,
+                      institutionalEmailVerified: result.institutional_email_verified,
+                      rejectionReason: result.rejection_reason ?? undefined,
+                    }
+                  : student
+              ),
+            }));
+          }
+          return result;
+        } catch (err) {
+          set({ apiStatus: { loading: false, error: normalizeApiError(err).message, notice: null } });
+          return null;
+        }
+      },
 
       loginWithApi: async (role, email, password) => {
         set({ apiStatus: { loading: true, error: null, notice: null } });
         try {
           const account = await authApi.login(email, password, role);
-          if (account.role === 'student') {
-            set({
-              activeRole: 'student',
-              students: [account.student],
-              currentStudentId: account.student.id,
-              cart: [],
-              appliedPromoCode: '',
-            });
-          } else if (account.role === 'admin') {
-            set({ activeRole: 'admin', adminAccount: account.admin });
-          } else {
-            set({ activeRole: 'attendant', attendantAccount: account.attendant });
-          }
+          applyApiAccount(account);
+          const verification = account.role === 'student'
+            ? await get().refreshStudentVerification()
+            : null;
           set({ apiStatus: { loading: false, error: null, notice: null } });
           await get().refreshFromApi();
           return {
             success: true,
             message: 'Signed in',
-            verified: account.role === 'student' ? account.student.verificationStatus === 'verified' : undefined,
+            verified: account.role === 'student'
+              ? verification?.status === 'verified' && verification.verification_method === 'id_card'
+              : undefined,
           };
         } catch (err) {
           const message = err instanceof Error ? normalizeApiError(err).message : 'Sign-in failed';
           set({ apiStatus: { loading: false, error: null, notice: null } });
           return { success: false, message };
+        }
+      },
+
+      registerWithApi: async (payload) => {
+        set({ apiStatus: { loading: true, error: null, notice: null } });
+        try {
+          const account = await authApi.registerStudent(payload);
+          applyApiAccount(account);
+          await get().refreshStudentVerification();
+          set({ apiStatus: { loading: false, error: null, notice: null } });
+          return { success: true, message: 'Account created.' };
+        } catch (err) {
+          const error = normalizeApiError(err);
+          set({ apiStatus: { loading: false, error: null, notice: null } });
+          return {
+            success: false,
+            message: error.message,
+            ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
+          };
         }
       },
 
@@ -318,7 +572,11 @@ export const useAppStore = create<AppState>()(
           if (role === 'student') {
             const student = get().students.find((s) => s.id === get().currentStudentId);
             // Unverified students can't list pantries (the server answers 403).
-            if (!student || student.verificationStatus !== 'verified') return;
+            if (
+              !student ||
+              student.verificationStatus !== 'verified' ||
+              student.verificationMethod !== 'id_card'
+            ) return;
             const pantries = await backend2Api.studentPantries();
             const current = pantries.find((p) => p.id === get().selectedPantryId);
             const selected =
@@ -339,7 +597,7 @@ export const useAppStore = create<AppState>()(
                 });
               }),
             });
-          } else if (role === 'admin') {
+          } else if (role === 'admin' || role === 'pantry_manager') {
             const [pantries, productDtos, rows, offers, alerts, orderDtos] = await Promise.all([
               backend2Api.adminPantries(),
               backend2Api.adminProducts(),
@@ -403,6 +661,7 @@ export const useAppStore = create<AppState>()(
         if (!res.success || !res.data) {
           return { success: false, message: res.message || 'Login failed' };
         }
+        clearNotificationState();
         const student = res.data;
         const firstUniPantry = get().pantries.find(
           (p) => p.universityId === student.universityId && p.status === 'open'
@@ -431,6 +690,7 @@ export const useAppStore = create<AppState>()(
         if (!res.success || !res.data) {
           return { success: false, message: res.message || 'Registration failed' };
         }
+        clearNotificationState();
         const newStudent = res.data;
         const firstUniPantry = get().pantries.find(
           (p) => p.universityId === newStudent.universityId && p.status === 'open'
@@ -447,6 +707,7 @@ export const useAppStore = create<AppState>()(
       },
 
       loginAttendant: (email, pantryId) => {
+        clearNotificationState();
         const pantry = get().pantries.find((p) => p.id === pantryId);
         set({
           activeRole: 'attendant',
@@ -460,6 +721,7 @@ export const useAppStore = create<AppState>()(
       },
 
       loginAdmin: (email) => {
+        clearNotificationState();
         set({
           activeRole: 'admin',
           adminAccount: {
@@ -470,6 +732,7 @@ export const useAppStore = create<AppState>()(
       },
 
       logout: () => {
+        clearNotificationState();
         if (API_MODE) {
           authApi.logout();
           set({
@@ -479,6 +742,7 @@ export const useAppStore = create<AppState>()(
             ...initialData,
             cart: [],
             appliedPromoCode: '',
+            pendingVerificationCount: null,
           });
           return;
         }
@@ -488,6 +752,7 @@ export const useAppStore = create<AppState>()(
       switchDemoRole: (role) => {
         // Demo shortcut only: with a real backend, roles come from signing in.
         if (API_MODE) return;
+        clearNotificationState();
         if (role === 'student') {
           const current =
             get().students.find((s) => s.id === get().currentStudentId) || get().students[0];
@@ -527,6 +792,7 @@ export const useAppStore = create<AppState>()(
         if (API_MODE) return;
         const student = get().students.find((s) => s.id === studentId);
         if (!student) return;
+        clearNotificationState();
         const firstUniPantry = get().pantries.find(
           (p) => p.universityId === student.universityId && p.status === 'open'
         );
@@ -855,6 +1121,64 @@ export const useAppStore = create<AppState>()(
         } catch (err) {
           set({ apiStatus: { loading: false, error: normalizeApiError(err).message, notice: null } });
           return false;
+        }
+      },
+
+      cancelStudentOrder: async (orderId) => {
+        if (!API_MODE) {
+          return { success: false, message: 'Order cancellation is only available in API mode.' };
+        }
+        try {
+          const cancelled = await ordersApi.cancelStudent(orderId);
+          const order = toOrder(cancelled, get().products, {
+            studentId: get().currentStudentId ?? '',
+          });
+          set((state) => ({
+            orders: [order, ...state.orders.filter((item) => item.id !== order.id)],
+          }));
+
+          await get().refreshFromApi();
+          const receiptRefreshed = await get().loadOrderReceipt(orderId);
+          const latest = get().orders.find((item) => item.id === order.id) ?? order;
+          const paymentMessage = latest.paymentStatus === 'refunded'
+            ? ' The backend reports the simulated payment refund as complete.'
+            : latest.paymentStatus === 'paid'
+              ? ' The payment still shows as paid; do not assume a refund has completed.'
+              : ' No successful payment was available to refund.';
+          return {
+            success: true,
+            order: latest,
+            message: `Order cancelled.${paymentMessage}${receiptRefreshed ? '' : ' The latest receipt could not be refreshed; use Refresh status to retry.'}`,
+          };
+        } catch (error) {
+          const message = normalizeApiError(error).message;
+          set({ apiStatus: { loading: false, error: message, notice: null } });
+          return { success: false, message };
+        }
+      },
+
+      cancelStaffOrder: async (orderId) => {
+        if (!API_MODE) {
+          return { success: false, message: 'Order cancellation is only available in API mode.' };
+        }
+        try {
+          const cancelled = await ordersApi.cancelStaff(orderId);
+          const order = toOrder(cancelled, get().products);
+          set((state) => ({
+            orders: [order, ...state.orders.filter((item) => item.id !== order.id)],
+          }));
+          await get().refreshFromApi();
+          return {
+            success: true,
+            order,
+            message: order.paymentStatus === 'refunded'
+              ? 'Order cancelled. The backend reports the simulated payment refund as complete.'
+              : 'Order cancelled successfully.',
+          };
+        } catch (error) {
+          const message = normalizeApiError(error).message;
+          set({ apiStatus: { loading: false, error: message, notice: null } });
+          return { success: false, message };
         }
       },
 

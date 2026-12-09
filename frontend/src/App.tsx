@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { StudentLayout } from '@/layouts/StudentLayout';
 import { AttendantLayout } from '@/layouts/AttendantLayout';
@@ -6,6 +6,8 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { isApiMode } from '@/services/apiClient';
+import { useAppStore } from '@/store/useAppStore';
 
 const LandingPage = lazy(() => import('@/pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 const AuthPage = lazy(() => import('@/pages/auth/AuthPage').then((m) => ({ default: m.AuthPage })));
@@ -25,15 +27,38 @@ const AdminOverviewPage = lazy(() => import('@/pages/admin/AdminOverviewPage').t
 const AdminAnalyticsPage = lazy(() => import('@/pages/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage })));
 const AdminProductsPage = lazy(() => import('@/pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage })));
 const AdminInventoryPage = lazy(() => import('@/pages/admin/AdminInventoryPage').then((m) => ({ default: m.AdminInventoryPage })));
+const AdminSuppliersPage = lazy(() => import('@/pages/admin/AdminSuppliersPage').then((m) => ({ default: m.AdminSuppliersPage })));
 const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })));
+const AdminVerificationsPage = lazy(() => import('@/pages/admin/AdminVerificationsPage').then((m) => ({ default: m.AdminVerificationsPage })));
 const AdminPantriesPage = lazy(() => import('@/pages/admin/AdminPantriesPage').then((m) => ({ default: m.AdminPantriesPage })));
 const AdminOffersPage = lazy(() => import('@/pages/admin/AdminOffersPage').then((m) => ({ default: m.AdminOffersPage })));
 const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })));
 
 export const App: React.FC = () => {
+  const restoreApiSession = useAppStore((s) => s.restoreApiSession);
+  const [sessionRestored, setSessionRestored] = useState(!isApiMode());
+
+  useEffect(() => {
+    if (!isApiMode()) {
+      setSessionRestored(true);
+      return;
+    }
+    let active = true;
+    void restoreApiSession().finally(() => {
+      if (active) setSessionRestored(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [restoreApiSession]);
+
   return (
     <BrowserRouter>
-      <Suspense fallback={<div className="grid min-h-screen place-items-center"><LoadingSpinner label="Loading Campus Pantry…" /></div>}>
+      {!sessionRestored ? (
+        <div className="grid min-h-screen place-items-center">
+          <LoadingSpinner label="Restoring your session…" />
+        </div>
+      ) : <Suspense fallback={<div className="grid min-h-screen place-items-center"><LoadingSpinner label="Loading Campus Pantry…" /></div>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<AuthPage />} />
@@ -129,26 +154,29 @@ export const App: React.FC = () => {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allowedRole="admin">
+            <ProtectedRoute allowedRole={['admin', 'pantry_manager']}>
               <AdminLayout />
             </ProtectedRoute>
           }
         >
           <Route index element={<Navigate to="/admin/overview" replace />} />
           <Route path="overview" element={<AdminOverviewPage />} />
-          <Route path="analytics" element={<AdminAnalyticsPage />} />
+          <Route path="analytics" element={<ProtectedRoute allowedRole="admin"><AdminAnalyticsPage /></ProtectedRoute>} />
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="inventory" element={<AdminInventoryPage />} />
+          <Route path="suppliers" element={<AdminSuppliersPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="verifications" element={<ProtectedRoute allowedRole="admin"><AdminVerificationsPage /></ProtectedRoute>} />
           <Route path="pickup" element={<AttendantScanPage />} />
           <Route path="pantries" element={<AdminPantriesPage />} />
           <Route path="offers" element={<AdminOffersPage />} />
-          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="settings" element={<ProtectedRoute allowedRole="admin"><AdminSettingsPage /></ProtectedRoute>} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
+      }
     </BrowserRouter>
   );
 };

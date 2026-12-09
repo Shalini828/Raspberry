@@ -8,6 +8,7 @@ import { RoleSwitcher } from '@/components/common/RoleSwitcher';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomNavigation } from '@/components/mobile/BottomNavigation';
 import { MobilePageContainer } from '@/components/mobile/MobilePageContainer';
+import { NotificationBell } from '@/components/common/NotificationBell';
 
 const ATTENDANT_NAV = [
   { to: '/attendant/overview', label: 'Overview', icon: LayoutDashboard },
@@ -71,6 +72,7 @@ export const AttendantLayout: React.FC = () => {
             <div className="hidden xl:block">
               <RoleSwitcher />
             </div>
+            <NotificationBell />
             <button
               type="button"
               onClick={() => {

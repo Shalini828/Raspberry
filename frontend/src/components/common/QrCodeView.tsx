@@ -9,7 +9,11 @@ interface QrCodeViewProps {
 
 export const QrCodeView: React.FC<QrCodeViewProps> = ({ value, size = 180, label }) => {
   return (
-    <div className="inline-flex flex-col items-center rounded-2xl border border-surface-border bg-white p-4 shadow-soft">
+    <div
+      role="img"
+      aria-label={label ? `QR code for receipt ${label}` : 'QR code'}
+      className="inline-flex flex-col items-center rounded-2xl border border-surface-border bg-white p-4 shadow-soft"
+    >
       <QRCodeSVG
         value={value}
         size={size}

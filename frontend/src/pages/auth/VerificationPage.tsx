@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -14,10 +14,396 @@ import {
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Input } from '@/components/common/Input';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { UNIVERSITIES } from '@/data/mockData';
+import { isApiMode } from '@/services/apiClient';
+import { backend2Api } from '@/services/api/backend2Api';
+import { verificationApi, StudentVerificationStatus } from '@/services/api/verificationApi';
 import { useAppStore } from '@/store/useAppStore';
+import { getVerificationPresentation } from '@/utils/studentVerification';
 
-export const VerificationPage: React.FC = () => {
+const MAX_ID_CARD_BYTES = 5 * 1024 * 1024;
+const ACCEPTED_ID_CARD_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+const ApiVerificationPage: React.FC = () => {
+  const navigate = useNavigate();
+  const students = useAppStore((s) => s.students);
+  const currentStudentId = useAppStore((s) => s.currentStudentId);
+  const refreshStudentVerification = useAppStore((s) => s.refreshStudentVerification);
+  const student = students.find((s) => s.id === currentStudentId);
+
+  const [status, setStatus] = useState<StudentVerificationStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [universityName, setUniversityName] = useState('');
+  const [emailDomain, setEmailDomain] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpRequest, setOtpRequest] = useState<{ sentTo: string; devOtp: string | null } | null>(null);
+  const [otpSecondsRemaining, setOtpSecondsRemaining] = useState(0);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [idCardBusy, setIdCardBusy] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const refreshStatus = async () => {
+    setStatusLoading(true);
+    setStatusError(null);
+    const result = await refreshStudentVerification();
+    if (result) setStatus(result);
+    else setStatusError(useAppStore.getState().apiStatus.error || 'Could not load verification status.');
+    setStatusLoading(false);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [result, universities] = await Promise.all([
+          refreshStudentVerification(),
+          backend2Api.universities(),
+        ]);
+        if (!active) return;
+        if (result) setStatus(result);
+        else setStatusError(useAppStore.getState().apiStatus.error || 'Could not load verification status.');
+        const university = universities.find((item) => item.id === student?.universityId);
+        setUniversityName(university?.name ?? '');
+        setEmailDomain(university?.emailDomain ?? '');
+      } catch (error) {
+        if (active) setStatusError(error instanceof Error ? error.message : 'Could not load verification details.');
+      } finally {
+        if (active) setStatusLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [refreshStudentVerification, student?.universityId]);
+
+  useEffect(() => {
+    if (otpSecondsRemaining <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpSecondsRemaining((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpSecondsRemaining > 0]);
+
+  useEffect(() => {
+    if (otpSecondsRemaining !== 0 || !otpRequest?.devOtp) return;
+    setOtpRequest((current) => current ? { ...current, devOtp: null } : current);
+    setOtp('');
+  }, [otpSecondsRemaining, otpRequest]);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
+
+  if (!student) {
+    return (
+      <EmptyState
+        title="Student session unavailable"
+        description="Sign in again to continue student verification."
+        actionLabel="Go to sign in"
+        onAction={() => navigate('/auth')}
+      />
+    );
+  }
+
+  if (statusLoading && !status) return <LoadingSpinner label="Loading your verification status…" />;
+
+  if (statusError && !status) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <p role="alert" className="rounded-xl border border-red-200 bg-status-danger-bg p-4 text-sm text-status-danger">{statusError}</p>
+        <Button onClick={() => void refreshStatus()}>Retry loading status</Button>
+      </div>
+    );
+  }
+
+  if (!status) return null;
+
+  const idCardVerified = status.status === 'verified' && status.verification_method === 'id_card';
+  const emailOnlyVerified = status.status === 'verified' && status.verification_method === 'institutional_email';
+  const canUploadIdCard =
+    status.status !== 'under_review' &&
+    !idCardVerified &&
+    status.attempts_remaining > 0;
+  const presentation = getVerificationPresentation(status.status, status.verification_method);
+  const statusLabel = presentation.label;
+  const statusVariant = presentation.variant;
+  const rejectionReason = status.document_rejection_reason || status.rejection_reason;
+
+  const requestOtp = async () => {
+    setEmailBusy(true);
+    setActionError(null);
+    setSuccessMessage(null);
+    try {
+      const result = await verificationApi.requestEmailOtp();
+      setOtpRequest({ sentTo: result.sent_to, devOtp: result.dev_otp });
+      setOtpSecondsRemaining(result.expires_in_seconds);
+      setSuccessMessage(`Verification code sent to ${result.sent_to}.`);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not request an email code.');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const confirmOtp = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      setActionError('Enter the six-digit verification code.');
+      return;
+    }
+    setEmailBusy(true);
+    setActionError(null);
+    setSuccessMessage(null);
+    try {
+      await verificationApi.confirmEmailOtp(otp);
+      setOtp('');
+      setOtpRequest(null);
+      setOtpSecondsRemaining(0);
+      setSuccessMessage('Institutional email confirmed. ID-card verification is still required for shopping access.');
+      await refreshStatus();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not confirm the email code.');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const selectIdCard = (file?: File) => {
+    setSelectedFile(null);
+    setActionError(null);
+    setSuccessMessage(null);
+    if (!file) return;
+    if (!ACCEPTED_ID_CARD_TYPES.includes(file.type)) {
+      setActionError('Choose a JPEG, PNG or WEBP image.');
+      return;
+    }
+    if (file.size === 0) {
+      setActionError('The selected image is empty.');
+      return;
+    }
+    if (file.size > MAX_ID_CARD_BYTES) {
+      setActionError('The image must be 5 MB or smaller.');
+      return;
+    }
+    setSelectedFile(file);
+  };
+
+  const submitIdCard = async () => {
+    if (!selectedFile || !canUploadIdCard) return;
+    setIdCardBusy(true);
+    setActionError(null);
+    setSuccessMessage(null);
+    try {
+      const result = await verificationApi.uploadIdCard(selectedFile);
+      setSuccessMessage(result.message);
+      setSelectedFile(null);
+      await refreshStatus();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not submit the ID card.');
+    } finally {
+      setIdCardBusy(false);
+    }
+  };
+
+  const emailComplete = status.institutional_email_verified;
+  const idCardComplete = idCardVerified || status.status === 'under_review';
+  const steps = [
+    { label: 'Email', complete: emailComplete },
+    { label: 'ID Card', complete: idCardComplete },
+    { label: 'Result', complete: idCardVerified },
+  ];
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <Card className="p-4 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div>
+            <h1 className="text-xl font-extrabold text-ink-primary">Student Identity Verification</h1>
+            <p className="mt-1 text-sm text-ink-secondary">
+              {student.name} · {student.studentRollNo} · {universityName || 'Your university'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant={statusVariant}>{statusLabel}</Badge>
+            <Button size="sm" variant="outline" isLoading={statusLoading} onClick={() => void refreshStatus()}>
+              Refresh status
+            </Button>
+          </div>
+        </div>
+
+        <ol aria-label="Verification steps" className="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
+          {steps.map((step, index) => (
+            <li
+              key={step.label}
+              aria-current={step.complete ? undefined : 'step'}
+              className={`rounded-xl border p-3 text-center text-xs font-bold sm:p-4 sm:text-sm ${
+                step.complete
+                  ? 'border-status-success/30 bg-status-success-bg text-status-success'
+                  : 'border-surface-border bg-surface-canvas text-ink-secondary'
+              }`}
+            >
+              <span className="block text-[10px] uppercase tracking-wide sm:text-xs">Step {index + 1}</span>
+              <span>{step.label}</span>
+            </li>
+          ))}
+        </ol>
+
+        {emailOnlyVerified && (
+          <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-status-warning-bg p-3 text-sm text-ink-primary">
+            Your email is verified, but ID-card verification is still required. Shopping stays locked until the ID card is verified.
+          </p>
+        )}
+        {status.status === 'under_review' && (
+          <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-status-warning-bg p-3 text-sm text-ink-primary">
+            Your ID card is under review. You can shop after the review result is approved.
+          </p>
+        )}
+        {status.status === 'rejected' && (
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-status-danger-bg p-3 text-sm text-status-danger">
+            <strong>ID-card verification was rejected.</strong>
+            <p className="mt-1">{rejectionReason || 'Please review your details and try again if attempts remain.'}</p>
+          </div>
+        )}
+        {status.status === 'expired' && (
+          <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-status-warning-bg p-3 text-sm text-ink-primary">
+            Your previous verification has expired. Submit a new ID card to restore access.
+          </p>
+        )}
+        {status.attempts_remaining === 0 && !idCardVerified && (
+          <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-status-danger-bg p-3 text-sm text-status-danger">
+            No ID-card attempts remain. Contact the pantry admin for help.
+          </p>
+        )}
+        {statusError && <p role="alert" className="mt-3 text-sm text-status-danger">{statusError}</p>}
+        {actionError && <p role="alert" className="mt-3 rounded-xl bg-status-danger-bg p-3 text-sm text-status-danger">{actionError}</p>}
+        {successMessage && <p role="status" aria-live="polite" className="mt-3 rounded-xl bg-status-success-bg p-3 text-sm text-status-success">{successMessage}</p>}
+      </Card>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="space-y-4 p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-ink-primary">1. Institutional Email</h2>
+              <p className="text-xs text-ink-muted">{student.email}</p>
+            </div>
+            <Badge variant={emailComplete ? 'success' : 'warning'}>{emailComplete ? 'Confirmed' : 'Not confirmed'}</Badge>
+          </div>
+          <p className="text-xs text-ink-secondary">
+            University email domain: <strong>{emailDomain ? `@${emailDomain}` : 'not available'}</strong>
+          </p>
+          {otpRequest && (
+            <div className="rounded-xl bg-surface-canvas p-3 text-xs text-ink-secondary">
+              Code sent to {otpRequest.sentTo}.
+              {otpSecondsRemaining > 0
+                ? <> Expires in {Math.floor(otpSecondsRemaining / 60)}:{String(otpSecondsRemaining % 60).padStart(2, '0')}.</>
+                : <span role="alert" className="ml-1 font-semibold text-status-danger">This code has expired. Request a new one.</span>}
+              {otpRequest.devOtp && otpSecondsRemaining > 0 && <p className="mt-1 font-mono font-bold">Development code: {otpRequest.devOtp}</p>}
+            </div>
+          )}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              variant="outline"
+              isLoading={emailBusy}
+              disabled={emailBusy || emailComplete || idCardVerified}
+              onClick={() => void requestOtp()}
+            >
+              Request OTP
+            </Button>
+            <Button
+              isLoading={emailBusy}
+              disabled={emailBusy || !otpRequest || otpSecondsRemaining <= 0 || !/^\d{6}$/.test(otp)}
+              onClick={() => void confirmOtp()}
+            >
+              Confirm OTP
+            </Button>
+          </div>
+          <Input
+            label="Six-digit email code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={otp}
+            onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            disabled={emailBusy || !otpRequest}
+            hint="Email verification does not unlock shopping; ID-card verification is mandatory."
+          />
+        </Card>
+
+        <Card className="space-y-4 p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-ink-primary">2. Student ID Card</h2>
+              <p className="text-xs text-ink-muted">JPEG, PNG or WEBP · maximum 5 MB</p>
+            </div>
+            <Badge variant={idCardVerified ? 'success' : status.status === 'under_review' ? 'warning' : 'neutral'}>
+              {idCardVerified ? 'Verified' : status.status === 'under_review' ? 'Under review' : `${status.attempts_remaining} attempts`}
+            </Badge>
+          </div>
+          <label
+            htmlFor="api-student-id-upload"
+            className={`relative flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-surface-border bg-surface-canvas px-4 py-5 text-center ${!canUploadIdCard || idCardBusy ? 'cursor-not-allowed opacity-60' : 'hover:border-brand-orange'}`}
+          >
+            <Upload className="h-6 w-6 text-brand-orange-hover" />
+            <span className="mt-2 text-xs font-bold text-ink-primary">
+              {selectedFile?.name || 'Choose a student ID-card image'}
+            </span>
+            <input
+              id="api-student-id-upload"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-describedby="api-student-id-hint"
+              disabled={!canUploadIdCard || idCardBusy}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+              onChange={(event) => selectIdCard(event.target.files?.[0])}
+            />
+          </label>
+          <p id="api-student-id-hint" className="text-xs text-ink-muted">
+            Attempts remaining: {status.attempts_remaining}. The image is uploaded for verification and is not saved in the browser session.
+          </p>
+          {previewUrl && <img src={previewUrl} alt="Selected student ID card preview" className="max-h-48 w-full rounded-xl border border-surface-border object-contain" />}
+          {emailOnlyVerified && (
+            <p className="text-xs text-status-warning">
+              The current backend may return “You are already verified” after email OTP confirmation. If so, the backend must allow ID-card verification for email-verified students before this combined flow can complete.
+            </p>
+          )}
+          <Button
+            className="w-full"
+            variant="secondary"
+            isLoading={idCardBusy}
+            disabled={!selectedFile || !canUploadIdCard || idCardBusy}
+            onClick={() => void submitIdCard()}
+          >
+            {idCardBusy ? 'Submitting ID card…' : 'Submit ID for Verification'}
+          </Button>
+        </Card>
+      </div>
+
+      <Card className="p-4 sm:p-6">
+        <h2 className="text-base font-bold text-ink-primary">3. Verification Result</h2>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Badge variant={statusVariant}>{statusLabel}</Badge>
+          {status.verification_method && <span className="text-xs text-ink-muted">Method: {status.verification_method.replace('_', ' ')}</span>}
+        </div>
+        <p className="mt-2 text-sm text-ink-secondary">{presentation.description}</p>
+      </Card>
+    </div>
+  );
+};
+
+const MockVerificationPage: React.FC = () => {
   const navigate = useNavigate();
   const students = useAppStore((s) => s.students);
   const currentStudentId = useAppStore((s) => s.currentStudentId);
@@ -302,4 +688,8 @@ export const VerificationPage: React.FC = () => {
       </div>
     </div>
   );
+};
+
+export const VerificationPage: React.FC = () => {
+  return isApiMode() ? <ApiVerificationPage /> : <MockVerificationPage />;
 };

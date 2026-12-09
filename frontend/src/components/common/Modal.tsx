@@ -7,6 +7,7 @@ interface ModalProps {
   title: string;
   subtitle?: string;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
+  presentation?: 'modal' | 'drawer';
   children: React.ReactNode;
 }
 
@@ -23,6 +24,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   subtitle,
   maxWidth = 'md',
+  presentation = 'modal',
   children,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -82,9 +84,13 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
+  const drawer = presentation === 'drawer';
+
   return (
     <div
-      className="safe-area-top safe-area-bottom fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink-primary/50 p-2 backdrop-blur-xs sm:p-4"
+      className={`safe-area-top safe-area-bottom fixed inset-0 z-50 flex overflow-y-auto bg-ink-primary/50 backdrop-blur-xs ${
+        drawer ? 'items-stretch justify-end p-0' : 'items-center justify-center p-2 sm:p-4'
+      }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -92,7 +98,9 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`my-auto w-full ${WIDTH_CLASSES[maxWidth]} max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto rounded-2xl border border-surface-border bg-white shadow-elevated sm:max-h-[90vh]`}
+        className={drawer
+          ? 'h-full max-h-full w-full max-w-xl overflow-y-auto border border-surface-border bg-white shadow-elevated sm:rounded-l-2xl'
+          : `my-auto w-full ${WIDTH_CLASSES[maxWidth]} max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto rounded-2xl border border-surface-border bg-white shadow-elevated sm:max-h-[90vh]`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
