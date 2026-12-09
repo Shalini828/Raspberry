@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.database.connection import engine
 from app.routers import (
     admin,
+    admin_access,
     analytics,
     alerts,
     auth,
@@ -20,6 +21,7 @@ from app.routers import (
     pantry_staff,
     payments,
     products,
+    refunds,
     students,
     suppliers,
     universities,
@@ -78,6 +80,8 @@ app.include_router(offers.bundles_admin_router, prefix=API_PREFIX)
 app.include_router(orders.router, prefix=API_PREFIX)
 app.include_router(orders.staff_router, prefix=API_PREFIX)
 app.include_router(pantry_staff.router, prefix=API_PREFIX)
+app.include_router(refunds.router, prefix=API_PREFIX)
+app.include_router(admin_access.router, prefix=API_PREFIX)
 
 
 # Root endpoint
