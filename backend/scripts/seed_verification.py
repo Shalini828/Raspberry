@@ -14,6 +14,7 @@ To test ID-card upload: register with one of the "free" enrollment numbers
 below, then make a matching card:
     python scripts/make_test_id_card.py "Test Student" GBU2026001
 """
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -30,6 +31,7 @@ from app.models.admin_university_assignment import AdminUniversityAssignment  # 
 from app.models.student_registry import StudentRegistryRecord  # noqa: E402
 from app.models.university import University  # noqa: E402
 from app.models.user import User  # noqa: E402
+from scripts.seed_demo import DATA_FILE, assign_demo_attendant  # noqa: E402
 
 DEMO_PASSWORD = "password123"   # local development only
 DEMO_ADMIN_EMAIL = "kavya.ops@campuspantry.demo"   # created by seed_demo.py
@@ -102,8 +104,12 @@ def main() -> None:
                                                      university_id=university.university_id))
                     assigned += 1
 
-
         db.commit()
+
+        # seed_demo.py runs first, before the demo manager above exists, so it can't put her on
+        # her pantry. Do it now (with the demo attendant); without it she sees no pantry at all.
+        if not missing:
+            assign_demo_attendant(db, json.loads(DATA_FILE.read_text(encoding="utf-8")))
     except Exception:
         db.rollback()
         raise

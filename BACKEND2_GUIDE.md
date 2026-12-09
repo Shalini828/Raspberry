@@ -186,12 +186,18 @@ There are 13 tests, covering scanning, stock-in, expired stock, adjustments, rec
 | 7 | Low-stock/expiry alerts incl. missing imports | Done: moved to `app/services/alert_service.py`; misplaced copies removed from `app/models/` |
 | 8 | Reservation expiry worker in the app lifecycle | Done: starts/stops with the app via FastAPI `lifespan`; `RUN_RESERVATION_WORKER=false` turns it off |
 | 9 | Pantry, catalogue, inventory tests | Done (13 tests) |
+| 10 | Scheduled stock alerts | Done: the same background scheduler runs the alert check every `ALERT_CHECK_INTERVAL_MINUTES` (default 60; 0 = off). See "Scheduled stock alerts" below |
 
 "No selling of expired batches" needs both sides: the catalogue already shows expired-only stock as not purchasable, and the order service has to use `sellable_quantity` (hand-off 1 above).
 
-## Not done yet (good next steps)
+## Scheduled stock alerts
 
-- **Scheduled alerts:** call `POST /admin/alerts/notify` from a cron job. It's safe to repeat, because it skips alerts that already have an unread notification.
+Every `ALERT_CHECK_INTERVAL_MINUTES` (default 60) the background scheduler turns current alerts (out of stock, low stock, expiring soon, expired) into in-app notifications. It runs with the reservation-expiry job, so `RUN_RESERVATION_WORKER=false` stops both; then run `python -m app.workers.reservation_worker` as its own process.
+
+- **Who is notified:** every active admin, and the active pantry managers assigned to that alert's pantry. A manager never hears about another pantry. Attendants aren't notified.
+- **No spam:** nobody is notified again about the same problem with the same item while the earlier notification is unread, or for `ALERT_RENOTIFY_HOURS` (default 24) after it was sent. A problem nobody fixes comes back at most once a day.
+- **Several API processes:** only one runs each check (a Postgres advisory lock); the others skip that run.
+- **By hand:** an admin can still run a check at once with `POST /admin/alerts/notify`.
 
 ## Running the frontend against this backend (API mode)
 
@@ -202,9 +208,12 @@ The frontend has two modes. `mock` (the default) uses the demo data in the brows
    ```bash
    cd backend
    alembic upgrade head
-   python scripts/seed_demo.py      # once: loads the frontend's demo pantries, products, stock and offers
+   python scripts/seed_demo.py           # once: loads the frontend's demo pantries, products, stock and offers
+   python scripts/seed_verification.py   # once, AFTER seed_demo.py: student registry, demo manager, admin's universities
    uvicorn app.main:app --reload --port 8000
    ```
+
+   > **Already set up before 9 Dec?** After pulling, run `alembic upgrade head` and then `python scripts/seed_verification.py` once. Admin verification and analytics screens are now limited to the universities an admin is assigned to, and this script assigns the demo admin (`kavya.ops@campuspantry.demo`) to every demo university. Without it the demo admin gets **403 "No university is assigned to this admin"** on those screens. It is safe to run again. Both seed scripts only run when `APP_ENV` is `development` or `test`.
 
    `CORS_ORIGINS` in `backend/.env` must include the frontend's address, for example `http://localhost:5173`.
    Set `DEMO_PAYMENTS_ENABLED=true` there too (it is in `.env.example`): checkout then settles payments without a gateway. Leave it off on any real server.
@@ -257,7 +266,7 @@ The code is in `frontend/src/services/api/` (`backend2Api.ts` and `ordersApi.ts`
 - **Payments are simulated.** `POST /orders/{id}/pay` only works with `DEMO_PAYMENTS_ENABLED=true`; there is no real gateway, cancel or refund flow yet.
 - **The counter scans the receipt QR** (`SCP-RECEIPT:<token>`), not the receipt number, so a receipt number read aloud can't be used to collect someone else's order.
 - **Analytics** still use the in-browser demo data.
-- **Student registration and ID verification** are not wired: use the seeded accounts (Person 1's APIs).
+- **Admin verification and analytics screens** only show the universities the admin is assigned to (`admin_university_assignments`). `seed_verification.py` assigns the demo admin to every demo university.
 - **Pantry managers and attendants see only the pantries they are assigned to.** Assign them on the admin Pantries page (each pantry card has a Pantry staff box). The seed assigns the demo attendant (and the demo manager `meera.manager@campuspantry.demo`, if `seed_verification.py` created it) to Vivekananda Hostel Pantry; run `python scripts/seed_demo.py` again on an older database to add those assignments.
 - **Managers get a 403 when they try to change shared records** (products, bundles, suppliers, campus-wide offers). The admin screens still show those buttons to managers.
 - **Reloading the page signs you out.** The token is kept in memory only, on purpose, not in local storage.
