@@ -15,6 +15,7 @@ import { toApiId } from '@/services/api/backend2Api';
 interface ReplenishmentOrderModalProps {
   isOpen: boolean;
   initialInventoryId?: string;
+  initialRequestedQuantity?: number;
   supplierOptions?: SupplierDto[];
   onClose: () => void;
   onCreated: (order: ReplenishmentOrderDetailDto) => void;
@@ -23,6 +24,7 @@ interface ReplenishmentOrderModalProps {
 export const ReplenishmentOrderModal: React.FC<ReplenishmentOrderModalProps> = ({
   isOpen,
   initialInventoryId,
+  initialRequestedQuantity,
   supplierOptions,
   onClose,
   onCreated,
@@ -80,11 +82,11 @@ export const ReplenishmentOrderModal: React.FC<ReplenishmentOrderModalProps> = (
     setPantryId(nextPantryId);
     setInventoryId(preset?.id ?? inventory.find((item) => item.pantryId === nextPantryId)?.id ?? '');
     setSupplierId('');
-    setQuantity('1');
+    setQuantity(String(initialRequestedQuantity ?? 1));
     setExpectedDeliveryAt('');
     setNotes('');
     setSubmitError(null);
-  }, [initialInventoryId, inventory, isOpen, pantries]);
+  }, [initialInventoryId, initialRequestedQuantity, inventory, isOpen, pantries]);
 
   const handlePantryChange = (nextPantryId: string) => {
     setPantryId(nextPantryId);

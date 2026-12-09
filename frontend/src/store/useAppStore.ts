@@ -43,6 +43,7 @@ import { apiSession } from '@/services/api/session';
 import { ordersApi, toOrder } from '@/services/api/ordersApi';
 import { StudentVerificationStatus, verificationApi } from '@/services/api/verificationApi';
 import { notificationsApi, NotificationDto } from '@/services/api/notificationsApi';
+import { OfferValidationDto } from '@/services/api/offersApi';
 import { isProductExpired } from '@/utils/format';
 import { encodePantryQr } from '@/utils/qrPayload';
 
@@ -113,6 +114,7 @@ interface AppState {
   selectedPantryId: string | null;
   cart: CartItem[];
   appliedPromoCode: string;
+  promoValidation: OfferValidationDto | null;
 
   // Actions: Auth & Role Switching
   loginStudent: (email: string, password: string) => { success: boolean; message: string };
@@ -147,6 +149,7 @@ interface AppState {
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
   setPromoCode: (code: string) => void;
+  setPromoValidation: (validation: OfferValidationDto | null) => void;
 
   // Actions: Checkout & Orders
   placeSimulatedOrder: (params: {
@@ -332,6 +335,7 @@ export const useAppStore = create<AppState>()(
             adminAccount: null,
             cart: [],
             appliedPromoCode: '',
+            promoValidation: null,
           });
         } else if (account.role === 'admin' || account.role === 'pantry_manager') {
           set({
@@ -358,6 +362,7 @@ export const useAppStore = create<AppState>()(
       ...initialData,
       cart: [],
       appliedPromoCode: '',
+      promoValidation: null,
       apiStatus: { loading: false, error: null, notice: null },
       pendingVerificationCount: null,
       setPendingVerificationCount: (count) => set({ pendingVerificationCount: count }),
@@ -676,7 +681,10 @@ export const useAppStore = create<AppState>()(
           currentStudentId: student.id,
           selectedPantryId: firstUniPantry?.id ?? null,
           cart: shouldClearCart ? [] : currentCart,
-          appliedPromoCode: shouldClearCart ? '' : get().appliedPromoCode,
+          appliedPromoCode: shouldClearCart || get().currentStudentId !== student.id
+            ? ''
+            : get().appliedPromoCode,
+          promoValidation: null,
         });
         return { success: true, message: res.message || 'Signed in' };
       },
@@ -702,6 +710,7 @@ export const useAppStore = create<AppState>()(
           selectedPantryId: firstUniPantry?.id ?? null,
           cart: [],
           appliedPromoCode: '',
+          promoValidation: null,
         }));
         return { success: true, message: res.message || 'Registered' };
       },
@@ -742,6 +751,7 @@ export const useAppStore = create<AppState>()(
             ...initialData,
             cart: [],
             appliedPromoCode: '',
+            promoValidation: null,
             pendingVerificationCount: null,
           });
           return;
@@ -802,6 +812,7 @@ export const useAppStore = create<AppState>()(
           selectedPantryId: firstUniPantry?.id ?? null,
           cart: [],
           appliedPromoCode: '',
+          promoValidation: null,
         });
       },
 
@@ -851,7 +862,8 @@ export const useAppStore = create<AppState>()(
         set({
           selectedPantryId: pantryId,
           cart: hasDifferentPantryItems ? [] : currentCart,
-          appliedPromoCode: hasDifferentPantryItems ? '' : get().appliedPromoCode,
+          appliedPromoCode: changed || hasDifferentPantryItems ? '' : get().appliedPromoCode,
+          promoValidation: changed || hasDifferentPantryItems ? null : get().promoValidation,
         });
         if (API_MODE && changed) void get().loadPantryCatalogue(pantryId);
       },
@@ -902,6 +914,8 @@ export const useAppStore = create<AppState>()(
         set({
           selectedPantryId: pantryId,
           cart: updatedCart,
+          appliedPromoCode: '',
+          promoValidation: null,
         });
         return { ok: true };
       },
@@ -909,7 +923,11 @@ export const useAppStore = create<AppState>()(
       updateCartQuantity: (productId, quantity) => {
         const state = get();
         if (quantity <= 0) {
-          set({ cart: state.cart.filter((c) => c.productId !== productId) });
+          set({
+            cart: state.cart.filter((c) => c.productId !== productId),
+            appliedPromoCode: '',
+            promoValidation: null,
+          });
           return { ok: true };
         }
         const item = state.cart.find((c) => c.productId === productId);
@@ -934,6 +952,8 @@ export const useAppStore = create<AppState>()(
           cart: state.cart.map((c) =>
             c.productId === productId ? { ...c, quantity } : c
           ),
+          appliedPromoCode: '',
+          promoValidation: null,
         });
         return { ok: true };
       },
@@ -941,15 +961,21 @@ export const useAppStore = create<AppState>()(
       removeFromCart: (productId) => {
         set((state) => ({
           cart: state.cart.filter((c) => c.productId !== productId),
+          appliedPromoCode: '',
+          promoValidation: null,
         }));
       },
 
       clearCart: () => {
-        set({ cart: [], appliedPromoCode: '' });
+        set({ cart: [], appliedPromoCode: '', promoValidation: null });
       },
 
       setPromoCode: (code) => {
-        set({ appliedPromoCode: code.trim().toUpperCase() });
+        set({ appliedPromoCode: code.trim().toUpperCase(), promoValidation: null });
+      },
+
+      setPromoValidation: (validation) => {
+        set({ promoValidation: validation });
       },
 
       placeSimulatedOrder: ({ paymentMethod, simulateSuccess, idempotencyKey }) => {
@@ -1057,6 +1083,7 @@ export const useAppStore = create<AppState>()(
           orders: [createdOrder, ...state.orders],
           cart: [],
           appliedPromoCode: '',
+          promoValidation: null,
         });
 
         return {
@@ -1098,6 +1125,7 @@ export const useAppStore = create<AppState>()(
             orders: [order, ...s.orders.filter((o) => o.id !== order.id)],
             cart: [],
             appliedPromoCode: '',
+            promoValidation: null,
           }));
           void get().loadPantryCatalogue(pantryId); // stock levels changed
           return { success: true, order, message: 'Order placed!', transactionId: order.transactionId };
@@ -1482,6 +1510,8 @@ export const useAppStore = create<AppState>()(
             pantries: updatedPantries,
             inventory: [...state.inventory, ...missingRows],
             cart: cartShouldClear ? [] : state.cart,
+            appliedPromoCode: cartShouldClear ? '' : state.appliedPromoCode,
+            promoValidation: cartShouldClear ? null : state.promoValidation,
           };
         });
         return true;
@@ -1502,6 +1532,7 @@ export const useAppStore = create<AppState>()(
             selectedPantryId: state.selectedPantryId === pantryId ? fallbackPantry?.id ?? null : state.selectedPantryId,
             cart: cartUsesPantry ? [] : state.cart,
             appliedPromoCode: cartUsesPantry ? '' : state.appliedPromoCode,
+            promoValidation: cartUsesPantry ? null : state.promoValidation,
             attendantAccount: state.attendantAccount?.assignedPantryId === pantryId
               ? { ...state.attendantAccount, assignedPantryId: fallbackPantry?.id ?? DEMO_ATTENDANT.assignedPantryId }
               : state.attendantAccount,
@@ -1564,6 +1595,7 @@ export const useAppStore = create<AppState>()(
           selectedPantryId: INITIAL_PANTRIES[0].id,
           cart: [],
           appliedPromoCode: '',
+          promoValidation: null,
         });
       },
       };

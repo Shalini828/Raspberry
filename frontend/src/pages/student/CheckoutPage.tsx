@@ -20,6 +20,7 @@ import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { formatINR } from '@/utils/format';
+import { money } from '@/services/api/backend2Api';
 
 const PAYMENT_OPTIONS: {
   id: PaymentMethod;
@@ -60,6 +61,7 @@ export const CheckoutPage: React.FC = () => {
   const pantries = useAppStore((s) => s.pantries);
   const offers = useAppStore((s) => s.offers);
   const appliedPromoCode = useAppStore((s) => s.appliedPromoCode);
+  const promoValidation = useAppStore((s) => s.promoValidation);
   const placeSimulatedOrder = useAppStore((s) => s.placeSimulatedOrder);
   const placeApiOrder = useAppStore((s) => s.placeApiOrder);
 
@@ -73,10 +75,22 @@ export const CheckoutPage: React.FC = () => {
   const pantryId = cart[0]?.pantryId;
   const pantry = pantries.find((p) => p.id === pantryId);
 
-  const totals = useMemo(
-    () => orderService.calculateCartTotals(cart, products, offers, appliedPromoCode),
-    [cart, products, offers, appliedPromoCode]
-  );
+  const promoPreviewIsValid =
+    Boolean(promoValidation?.valid) &&
+    promoValidation?.offer?.code?.toUpperCase() === appliedPromoCode;
+  const totals = useMemo(() => {
+    const localPromoCode = isApiMode() ? '' : appliedPromoCode;
+    const localTotals = orderService.calculateCartTotals(cart, products, offers, localPromoCode);
+    if (!isApiMode() || !promoPreviewIsValid || !promoValidation) return localTotals;
+    return {
+      ...localTotals,
+      subtotalSelling: money(promoValidation.subtotal),
+      promoDiscount: money(promoValidation.discount_amount),
+      taxAmount: 0,
+      totalAmount: money(promoValidation.total_after_discount),
+    };
+  }, [cart, products, offers, appliedPromoCode, promoPreviewIsValid, promoValidation]);
+  const promoNeedsValidation = isApiMode() && Boolean(appliedPromoCode) && !promoPreviewIsValid;
 
   if (cart.length === 0 || !pantry) {
     return (
@@ -147,6 +161,14 @@ export const CheckoutPage: React.FC = () => {
               <p className="mt-0.5 text-xs">{paymentError}</p>
             </div>
           </div>
+        </div>
+      )}
+      {promoNeedsValidation && (
+        <div role="alert" className="rounded-2xl border border-amber-200 bg-status-warning-bg p-4 text-sm text-ink-primary">
+          This promo has not been validated for your current cart. Return to your cart and apply it again before checkout.
+          <Button size="sm" variant="outline" className="ml-3" onClick={() => navigate('/student/cart')}>
+            Return to Cart
+          </Button>
         </div>
       )}
 
@@ -268,6 +290,7 @@ export const CheckoutPage: React.FC = () => {
                 size="lg"
                 className="w-full"
                 isLoading={isProcessing}
+                disabled={isProcessing || promoNeedsValidation}
                 onClick={() => handleSimulatedPayment(true)}
                 leftIcon={<CheckCircle2 className="h-4 w-4" />}
               >
@@ -277,7 +300,7 @@ export const CheckoutPage: React.FC = () => {
                 size="sm"
                 variant="outline"
                 className="w-full text-status-danger border-red-200 hover:bg-status-danger-bg"
-                disabled={isProcessing}
+                disabled={isProcessing || promoNeedsValidation}
                 onClick={() => handleSimulatedPayment(false)}
               >
                 Simulate Failed Payment (Demo)

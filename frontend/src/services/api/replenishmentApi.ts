@@ -58,7 +58,28 @@ export interface ReceiveReplenishmentInput {
   items: { item_id: number; quantity: number; expiry_date?: string | null }[];
 }
 
+export interface ReplenishmentRecommendationDto {
+  inventory_id: number;
+  pantry_id: number;
+  pantry_name: string;
+  product_id: number;
+  product_name: string;
+  sellable_quantity: number;
+  reorder_level: number;
+  units_sold: number;
+  avg_daily_sales: number;
+  on_order: number;
+  suggested_quantity: number;
+}
+
 export const replenishmentApi = {
+  recommendations(pantryId?: number): Promise<ReplenishmentRecommendationDto[]> {
+    const query = pantryId === undefined ? '' : `?pantry_id=${pantryId}`;
+    return api.get<ReplenishmentRecommendationDto[]>(
+      `/admin/replenishment/recommendations${query}`
+    );
+  },
+
   async list(): Promise<ReplenishmentOrderDto[]> {
     const orders: ReplenishmentOrderDto[] = [];
     let page = 1;

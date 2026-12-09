@@ -39,17 +39,20 @@ describe('inventory history action', () => {
   });
 
   it('opens the accessible history panel from the responsive inventory row action', async () => {
-    const fetchMock = vi.fn((input: RequestInfo | URL) => (
-      String(input).endsWith('/batches')
-        ? Promise.resolve(jsonResponse([]))
-        : Promise.resolve(jsonResponse({ items: [], total: 0, page: 1, page_size: 100 }))
-    ));
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/admin/replenishment/recommendations')) {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url.endsWith('/batches')) return Promise.resolve(jsonResponse([]));
+      return Promise.resolve(jsonResponse({ items: [], total: 0, page: 1, page_size: 100 }));
+    });
     vi.stubGlobal('fetch', fetchMock);
     render(<AdminInventoryPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Stock history' }));
     const dialog = await screen.findByRole('dialog', { name: 'Stock history: Campus Noodles' });
     expect(within(dialog).getByText('North Campus Pantry')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

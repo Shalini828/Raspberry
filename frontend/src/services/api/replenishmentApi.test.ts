@@ -122,6 +122,33 @@ describe('replenishment API', () => {
     );
   });
 
+  it('loads pantry-scoped recommendations using the backend response contract', async () => {
+    const recommendation = {
+      inventory_id: 12,
+      pantry_id: 3,
+      pantry_name: 'North Campus Pantry',
+      product_id: 4,
+      product_name: 'Campus Noodles',
+      sellable_quantity: 1,
+      reorder_level: 5,
+      units_sold: 28,
+      avg_daily_sales: 2,
+      on_order: 3,
+      suggested_quantity: 18,
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse([recommendation])));
+
+    const result = await replenishmentApi.recommendations(3);
+
+    expect(result).toEqual([recommendation]);
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/admin/replenishment/recommendations?pantry_id=3'),
+      expect.any(Object)
+    );
+    const headers = vi.mocked(fetch).mock.calls[0][1]?.headers as Headers;
+    expect(headers.get('Authorization')).toBe('Bearer session-token');
+  });
+
   afterAll(() => {
     vi.unstubAllGlobals();
     apiSession.clear();

@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { AlertTriangle, History, PackagePlus, Plus, RefreshCw, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, AlertTriangle, History, PackagePlus, Plus, RefreshCw, Search } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { isApiMode } from '@/services/apiClient';
+import { isApiMode, normalizeApiError } from '@/services/apiClient';
 import { CommitNumberInput } from '@/components/common/CommitNumberInput';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -9,7 +9,11 @@ import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ReplenishmentOrderModal } from '@/components/admin/ReplenishmentOrderModal';
 import { StockHistoryDrawer } from '@/components/admin/StockHistoryDrawer';
-import { ReplenishmentOrderDetailDto } from '@/services/api/replenishmentApi';
+import {
+  ReplenishmentOrderDetailDto,
+  ReplenishmentRecommendationDto,
+  replenishmentApi,
+} from '@/services/api/replenishmentApi';
 import {
   formatINR,
   getDaysUntilExpiry,
@@ -17,6 +21,7 @@ import {
 } from '@/utils/format';
 
 export const AdminInventoryPage: React.FC = () => {
+  const activeRole = useAppStore((s) => s.activeRole);
   const pantries = useAppStore((s) => s.pantries);
   const products = useAppStore((s) => s.products);
   const inventory = useAppStore((s) => s.inventory);
@@ -29,12 +34,48 @@ export const AdminInventoryPage: React.FC = () => {
   const [filterMode, setFilterMode] = useState<'all' | 'alerts' | 'expired' | 'discrepancy'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [restockInventoryId, setRestockInventoryId] = useState<string | null>(null);
+  const [restockSuggestedQuantity, setRestockSuggestedQuantity] = useState<number | undefined>();
   const [restockMessage, setRestockMessage] = useState<string | null>(null);
+  const [recommendations, setRecommendations] = useState<ReplenishmentRecommendationDto[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
+  const [recommendationsRetry, setRecommendationsRetry] = useState(0);
   const [historyInventory, setHistoryInventory] = useState<{
     id: string;
     productName: string;
     pantryName: string;
   } | null>(null);
+  const canCreateReplenishment = activeRole === 'admin' || activeRole === 'pantry_manager';
+
+  useEffect(() => {
+    if (!apiMode || !canCreateReplenishment) {
+      setRecommendations([]);
+      setRecommendationsLoading(false);
+      setRecommendationsError(null);
+      return undefined;
+    }
+
+    let active = true;
+    setRecommendations([]);
+    setRecommendationsLoading(true);
+    setRecommendationsError(null);
+    void replenishmentApi.recommendations(
+      selectedPantryId === 'all' ? undefined : Number(selectedPantryId)
+    )
+      .then((result) => {
+        if (active) setRecommendations(result);
+      })
+      .catch((error: unknown) => {
+        if (active) setRecommendationsError(normalizeApiError(error).message);
+      })
+      .finally(() => {
+        if (active) setRecommendationsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeRole, apiMode, canCreateReplenishment, recommendationsRetry, selectedPantryId]);
 
   const rows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -70,6 +111,41 @@ export const AdminInventoryPage: React.FC = () => {
       });
   }, [inventory, pantries, products, selectedPantryId, filterMode, searchQuery]);
 
+  const restockSuggestions = useMemo(() => {
+    if (apiMode) {
+      return recommendations.map((recommendation) => ({
+        inventoryId: String(recommendation.inventory_id),
+        pantryName: recommendation.pantry_name,
+        productName: recommendation.product_name,
+        currentStock: recommendation.sellable_quantity,
+        threshold: recommendation.reorder_level,
+        unitsSold: recommendation.units_sold,
+        averageDailySales: recommendation.avg_daily_sales,
+        onOrder: recommendation.on_order,
+        suggestedQuantity: recommendation.suggested_quantity,
+      }));
+    }
+
+    return inventory.flatMap((item) => {
+      if (selectedPantryId !== 'all' && item.pantryId !== selectedPantryId) return [];
+      const product = products.find((candidate) => candidate.id === item.productId);
+      const pantry = pantries.find((candidate) => candidate.id === item.pantryId);
+      const status = getInventoryStatus(item);
+      if (!product || !pantry || (status !== 'low_stock' && status !== 'out_of_stock')) return [];
+      return [{
+        inventoryId: item.id,
+        pantryName: pantry.name,
+        productName: product.name,
+        currentStock: item.availableQty,
+        threshold: item.reorderThreshold,
+        unitsSold: null,
+        averageDailySales: null,
+        onOrder: null,
+        suggestedQuantity: Math.max(item.reorderThreshold * 2 - item.availableQty, 1),
+      }];
+    });
+  }, [apiMode, inventory, pantries, products, recommendations, selectedPantryId]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -87,6 +163,79 @@ export const AdminInventoryPage: React.FC = () => {
           </p>
         )}
       </div>
+
+      <Card className="space-y-4 p-4">
+        <div>
+          <h3 className="text-base font-extrabold text-ink-primary">Restock suggestions</h3>
+          <p className="mt-1 text-xs text-ink-secondary">
+            {apiMode
+              ? 'Backend recommendations account for recent sales, the reorder threshold, and quantities already on order.'
+              : 'Demo suggestions use twice the reorder threshold as a minimum target; sales history and open orders are unavailable in mock mode.'}
+          </p>
+        </div>
+
+        {recommendationsLoading && (
+          <p role="status" className="text-sm text-ink-secondary">Loading replenishment recommendations…</p>
+        )}
+        {recommendationsError && (
+          <div role="alert" className="flex items-start justify-between gap-3 rounded-control border border-status-danger/20 bg-status-danger-bg px-3 py-2 text-sm text-status-danger">
+            <span className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {recommendationsError}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={recommendationsLoading}
+              onClick={() => setRecommendationsRetry((retry) => retry + 1)}
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+        {!recommendationsLoading && !recommendationsError && restockSuggestions.length === 0 && (
+          <p role="status" className="text-sm text-ink-muted">No low-stock items need replenishment.</p>
+        )}
+        {restockSuggestions.length > 0 && (
+          <ul className="divide-y divide-surface-border">
+            {restockSuggestions.map((suggestion) => (
+              <li
+                key={suggestion.inventoryId}
+                className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-bold text-ink-primary">{suggestion.productName}</p>
+                  <p className="text-xs text-ink-secondary">
+                    {suggestion.pantryName} · {suggestion.currentStock} in stock · threshold {suggestion.threshold}
+                  </p>
+                  {apiMode && (
+                    <p className="text-xs text-ink-muted">
+                      {suggestion.unitsSold} sold in 14 days · {suggestion.averageDailySales} average/day · {suggestion.onOrder} already on order
+                    </p>
+                  )}
+                  <p className="mt-1 text-sm font-semibold text-ink-primary">
+                    Suggested quantity: {suggestion.suggestedQuantity}
+                  </p>
+                </div>
+                {apiMode && canCreateReplenishment && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    leftIcon={<PackagePlus className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      setRestockMessage(null);
+                      setRestockInventoryId(suggestion.inventoryId);
+                      setRestockSuggestedQuantity(suggestion.suggestedQuantity);
+                    }}
+                  >
+                    Create restock order
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       {/* Filters */}
       <Card className="p-4">
@@ -239,6 +388,7 @@ export const AdminInventoryPage: React.FC = () => {
                 onClick={() => {
                   setRestockMessage(null);
                   setRestockInventoryId(inv.id);
+                  setRestockSuggestedQuantity(undefined);
                 }}
               >
                 Order Restock
@@ -369,6 +519,7 @@ export const AdminInventoryPage: React.FC = () => {
                           onClick={() => {
                             setRestockMessage(null);
                             setRestockInventoryId(inv.id);
+                            setRestockSuggestedQuantity(undefined);
                           }}
                         >
                           Order Restock
@@ -397,10 +548,13 @@ export const AdminInventoryPage: React.FC = () => {
       <ReplenishmentOrderModal
         isOpen={restockInventoryId !== null}
         initialInventoryId={restockInventoryId ?? undefined}
+        initialRequestedQuantity={restockSuggestedQuantity}
         onClose={() => setRestockInventoryId(null)}
         onCreated={(order: ReplenishmentOrderDetailDto) => {
           setRestockMessage(`Restock order ${order.replenishment_id} created.`);
           setRestockInventoryId(null);
+          setRestockSuggestedQuantity(undefined);
+          setRecommendationsRetry((retry) => retry + 1);
         }}
       />
       <StockHistoryDrawer

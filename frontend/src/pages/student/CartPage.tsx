@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -11,11 +11,22 @@ import {
 } from 'lucide-react';
 import { orderService } from '@/services/orderService';
 import { useAppStore } from '@/store/useAppStore';
+import { isApiMode, normalizeApiError } from '@/services/apiClient';
+import { offersApi } from '@/services/api/offersApi';
+import { CartItem } from '@/types';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { formatINR, isProductExpired } from '@/utils/format';
+import { money } from '@/services/api/backend2Api';
+
+function cartKey(items: CartItem[]): string {
+  return items
+    .map((item) => `${item.pantryId}:${item.productId}:${item.quantity}`)
+    .sort()
+    .join('|');
+}
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
@@ -25,13 +36,23 @@ export const CartPage: React.FC = () => {
   const inventory = useAppStore((s) => s.inventory);
   const offers = useAppStore((s) => s.offers);
   const appliedPromoCode = useAppStore((s) => s.appliedPromoCode);
+  const promoValidation = useAppStore((s) => s.promoValidation);
   const updateCartQuantity = useAppStore((s) => s.updateCartQuantity);
   const removeFromCart = useAppStore((s) => s.removeFromCart);
   const clearCart = useAppStore((s) => s.clearCart);
   const setPromoCode = useAppStore((s) => s.setPromoCode);
+  const setPromoValidation = useAppStore((s) => s.setPromoValidation);
 
   const [promoInput, setPromoInput] = useState(appliedPromoCode);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   const [stockAlert, setStockAlert] = useState<string | null>(null);
+  const promoRequestInFlight = useRef(false);
+
+  useEffect(() => {
+    setPromoInput(appliedPromoCode);
+    setPromoError(null);
+  }, [cart, appliedPromoCode]);
 
   const pantryId = cart[0]?.pantryId;
   const pantry = pantries.find((p) => p.id === pantryId);
@@ -41,10 +62,85 @@ export const CartPage: React.FC = () => {
     return !product?.isActive || !stock || stock.availableQty < cartItem.quantity || isProductExpired(stock.expiryDate);
   });
 
-  const totals = useMemo(
-    () => orderService.calculateCartTotals(cart, products, offers, appliedPromoCode),
-    [cart, products, offers, appliedPromoCode]
-  );
+  const totals = useMemo(() => {
+    const localPromoCode = isApiMode() ? '' : appliedPromoCode;
+    const localTotals = orderService.calculateCartTotals(cart, products, offers, localPromoCode);
+    if (
+      !isApiMode() ||
+      !promoValidation?.valid ||
+      !appliedPromoCode ||
+      promoValidation.offer?.code?.toUpperCase() !== appliedPromoCode
+    ) {
+      return localTotals;
+    }
+
+    return {
+      ...localTotals,
+      subtotalSelling: money(promoValidation.subtotal),
+      promoDiscount: money(promoValidation.discount_amount),
+      taxAmount: 0,
+      totalAmount: money(promoValidation.total_after_discount),
+      appliedOffer: offers.find((offer) => offer.code.toUpperCase() === appliedPromoCode) ?? localTotals.appliedOffer,
+    };
+  }, [cart, products, offers, appliedPromoCode, promoValidation]);
+
+  const appliedCode = isApiMode()
+    ? promoValidation?.valid && promoValidation.offer?.code?.toUpperCase() === appliedPromoCode
+      ? appliedPromoCode
+      : ''
+    : totals.appliedOffer?.code ?? '';
+
+  const applyPromo = async () => {
+    if (promoRequestInFlight.current) return;
+    const code = promoInput.trim().toUpperCase();
+    if (!code) {
+      setPromoCode('');
+      setPromoError('Enter a promo code to apply.');
+      return;
+    }
+    if (!pantryId) return;
+
+    promoRequestInFlight.current = true;
+    setIsValidatingPromo(true);
+    setPromoError(null);
+    const requestedCartKey = cartKey(cart);
+    try {
+      if (isApiMode()) {
+        const result = await offersApi.validatePromo(code, pantryId, cart);
+        const currentCart = useAppStore.getState().cart;
+        if (
+          cartKey(currentCart) !== requestedCartKey ||
+          currentCart[0]?.pantryId !== pantryId
+        ) {
+          setPromoError('Your cart changed while the promo was being checked. Apply it again.');
+          return;
+        }
+        if (!result.valid || !result.offer) {
+          setPromoCode('');
+          setPromoValidation(null);
+          setPromoError(result.reason || 'This promo code is not valid for this cart.');
+          return;
+        }
+        setPromoCode(code);
+        setPromoValidation(result);
+        return;
+      }
+
+      const mockTotals = orderService.calculateCartTotals(cart, products, offers, code);
+      if (!mockTotals.appliedOffer || mockTotals.promoError) {
+        setPromoCode('');
+        setPromoError(mockTotals.promoError || 'This promo code is not valid for this cart.');
+        return;
+      }
+      setPromoCode(code);
+    } catch (error) {
+      setPromoCode('');
+      setPromoError(normalizeApiError(error).message);
+    } finally {
+      promoRequestInFlight.current = false;
+      setIsValidatingPromo(false);
+    }
+  };
 
   if (cart.length === 0) {
     return (
@@ -170,27 +266,38 @@ export const CartPage: React.FC = () => {
                 type="text"
                 placeholder="Enter promo e.g. HOSTEL15"
                 value={promoInput}
+                disabled={isValidatingPromo}
                 onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                 className="w-full rounded-xl border border-surface-border px-3 py-2 font-mono text-xs font-bold uppercase focus:border-brand-orange-strong focus:outline-none"
               />
-              <Button size="sm" variant="secondary" onClick={() => setPromoCode(promoInput)}>
+              <Button
+                size="sm"
+                variant="secondary"
+                isLoading={isValidatingPromo}
+                disabled={isValidatingPromo}
+                onClick={() => void applyPromo()}
+              >
                 Apply
               </Button>
             </div>
 
-            {totals.promoError && (
-              <p role="alert" className="text-sm font-medium text-status-danger">{totals.promoError}</p>
+            {(promoError || (!isApiMode() && totals.promoError)) && (
+              <p role="alert" className="text-sm font-medium text-status-danger">
+                {promoError || totals.promoError}
+              </p>
             )}
-            {totals.appliedOffer && (
+            {appliedCode && (
               <div className="flex items-center justify-between rounded-xl bg-status-success-bg px-3 py-2 text-xs font-semibold text-status-success">
                 <span>
-                  {totals.appliedOffer.code} applied (-{formatINR(totals.promoDiscount)})
+                  {appliedCode} applied (-{formatINR(totals.promoDiscount)})
                 </span>
                 <button
                   type="button"
                   onClick={() => {
                     setPromoInput('');
                     setPromoCode('');
+                    setPromoValidation(null);
+                    setPromoError(null);
                   }}
                   className="underline"
                 >
@@ -208,7 +315,6 @@ export const CartPage: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setPromoInput(offer.code);
-                      setPromoCode(offer.code);
                     }}
                     className="rounded-lg border border-dashed border-brand-orange-muted bg-brand-orange-light/60 px-2.5 py-1 text-[11px] font-bold text-brand-orange-hover hover:bg-brand-orange-light"
                   >
@@ -234,7 +340,7 @@ export const CartPage: React.FC = () => {
               )}
               {totals.promoDiscount > 0 && (
                 <div className="flex justify-between text-status-success">
-                  <span>Promo Discount ({totals.appliedOffer?.code})</span>
+                  <span>Promo Discount ({appliedCode})</span>
                   <span>- {formatINR(totals.promoDiscount)}</span>
                 </div>
               )}
