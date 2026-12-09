@@ -38,7 +38,6 @@ class Settings(BaseSettings):
     VERIFICATION_VALID_DAYS: int = 365
     UPLOAD_DIR: str = "uploads/id_cards"
     MAX_UPLOAD_MB: int = 5
-    ID_CARD_ALLOWED_FORMATS: str = "JPEG,PNG"
     ID_CARD_MAX_PIXELS: int = 20_000_000
     APP_ENV: Literal["development", "test", "staging", "production"] = "production"
     EMAIL_DEBUG: bool = False

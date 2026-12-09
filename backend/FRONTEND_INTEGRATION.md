@@ -312,9 +312,6 @@ whenever there is a body. Skip it for `FormData`, or the upload fails with `422`
   ? { 'Content-Type': 'application/json' } : {}),
 ```
 
-> `/students/verification/document` and `/students/admin/verification/documents` also exist.
-> They are a separate supplementary document queue whose approval does **not** verify the
-> student. For verification, use `/students/verify/id-card` and `/admin/verifications`.
 
 ### Notifications (any signed-in user)
 

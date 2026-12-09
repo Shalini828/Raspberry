@@ -88,7 +88,6 @@ exposed through the API; `PARTIALLY COMPLETE` = useful but missing a production 
 | Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | public / signed in |
 | Universities | `GET /universities` | public |
 | Student verification | `GET /students/status`, `POST /students/verify/email/request`, `POST /students/verify/email/confirm`, `POST /students/verify/id-card` | student |
-| Supplementary documents | `POST /students/verification/document`, `/students/admin/verification/documents` (list, file, decision) | student / admin. Approval does **not** verify the student. |
 | Admin verification | `GET /admin/verifications/pending`, `GET .../{id}/document`, `POST .../{id}/approve`, `POST .../{id}/reject` | admin |
 | Notifications | `GET /notifications`, `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all` | signed in |
 | Pantries (student) | `GET /pantries`, `POST /pantries/scan`, `GET /pantries/{id}`, `/products`, `/offers`, `/bundles`, `POST /offers/validate`, `GET /products/categories` | verified student |
