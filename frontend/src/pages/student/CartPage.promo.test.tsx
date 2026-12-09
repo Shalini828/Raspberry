@@ -133,6 +133,8 @@ describe('cart promo validation in API mode', () => {
     ['pantry restriction', 'This code is not valid at this pantry'],
     ['university restriction', 'This code is not valid on this campus'],
     ['product restriction', 'Add eligible products to your cart'],
+    ['offer not started', 'This offer has not started yet'],
+    ['unverified student', 'This code is only for verified students'],
   ])('does not apply an invalid promo: %s', async (_label, reason) => {
     validatePromoMock.mockResolvedValue({
       ...validPreview,
@@ -209,6 +211,21 @@ describe('cart promo validation in API mode', () => {
     await screen.findByText(/SAVE20 applied/);
 
     useAppStore.getState().updateCartQuantity('101', 3);
+
+    expect(useAppStore.getState().appliedPromoCode).toBe('');
+    expect(useAppStore.getState().promoValidation).toBeNull();
+  });
+
+  it('invalidates an applied promo when the student switches pantry', async () => {
+    validatePromoMock.mockResolvedValue(validPreview);
+    render(<MemoryRouter><CartPage /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Student promo code'), {
+      target: { value: 'SAVE20' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    await screen.findByText(/SAVE20 applied/);
+
+    useAppStore.getState().selectPantry('8');
 
     expect(useAppStore.getState().appliedPromoCode).toBe('');
     expect(useAppStore.getState().promoValidation).toBeNull();
