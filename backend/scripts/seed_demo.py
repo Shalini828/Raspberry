@@ -203,7 +203,7 @@ def main() -> None:
                 hostel_id=hostel_ids.get(s["hostelId"]),
                 enrollment_number=s["studentRollNo"],
                 verification_status=s["verificationStatus"],
-                verification_method="seed" if verified else None,
+                verification_method="id_card" if verified else None,   # demo students count as ID-verified
                 verified_at=now if verified else None,
                 verification_valid_until=now + timedelta(days=365) if verified else None,
                 institutional_email_verified=s["institutionalEmailVerified"],

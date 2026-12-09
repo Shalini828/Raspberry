@@ -49,7 +49,8 @@ def verify_with_id_card(db: Session, student: Student, file: UploadFile,
     # 2. Lock this student's row: two uploads at the same moment can't both pass the attempt check.
     db.refresh(student, with_for_update=True)
 
-    if student.verification_status == "verified":
+    # Email-confirmed students still upload their ID card: shopping needs it (see deps.py).
+    if student.verification_status == "verified" and student.verification_method != "institutional_email":
         raise HTTPException(status.HTTP_409_CONFLICT, "You are already verified")
     if student.verification_status == "under_review":
         raise HTTPException(status.HTTP_409_CONFLICT, "Your ID card is already waiting for manual review")

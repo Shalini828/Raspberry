@@ -376,7 +376,7 @@ const ApiVerificationPage: React.FC = () => {
           {previewUrl && <img src={previewUrl} alt="Selected student ID card preview" className="max-h-48 w-full rounded-xl border border-surface-border object-contain" />}
           {emailOnlyVerified && (
             <p className="text-xs text-status-warning">
-              The current backend may return “You are already verified” after email OTP confirmation. If so, the backend must allow ID-card verification for email-verified students before this combined flow can complete.
+              Your email is confirmed. Upload your student ID card to unlock shopping.
             </p>
           )}
           <Button

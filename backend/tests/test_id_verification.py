@@ -205,6 +205,29 @@ def test_verified_student_cannot_upload_again(db, student, upload_dir):
     assert exc.value.status_code == 409
 
 
+def test_an_email_confirmed_student_can_still_upload_their_id_card(db, student, upload_dir, monkeypatch):
+    # Shopping needs the ID card, so email confirmation must not block the upload.
+    student.verification_status = "verified"
+    student.verification_method = "institutional_email"
+    db.flush()
+    add_registry(db, student, valid_until=date(2027, 7, 31))
+    fake_ocr(monkeypatch, CARD_TEXT.format(roll=student.enrollment_number))
+
+    attempt = id_verification.verify_with_id_card(db, student, image_upload())
+
+    assert attempt.status == "verified"
+    assert student.verification_method == "id_card"
+
+
+def test_an_id_verified_student_cannot_upload_again(db, student, upload_dir):
+    student.verification_status = "verified"
+    student.verification_method = "id_card"
+    db.flush()
+    with pytest.raises(HTTPException) as exc:
+        id_verification.verify_with_id_card(db, student, image_upload())
+    assert exc.value.status_code == 409
+
+
 
 def student_notifications(db, student):
     return db.scalars(select(Notification).where(Notification.user_id == student.user_id)).all()

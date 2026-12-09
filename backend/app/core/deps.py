@@ -99,4 +99,11 @@ def require_verified_student(
             status.HTTP_403_FORBIDDEN,
             f"Student verification required (current status: {student.verification_status})",
         )
+    # Team rule: confirming the university email is a first step only. Shopping needs the
+    # student ID card to be verified (by OCR or by an admin).
+    if student.verification_method == "institutional_email":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Upload your student ID card to start shopping: email confirmation alone is not enough",
+        )
     return student
