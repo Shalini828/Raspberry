@@ -1,10 +1,10 @@
 # Capacitor readiness
 
-Capacitor 9 is configured around the existing React, Vite, and Zustand app. The regular `npm run build` remains the web build. `npm run cap:sync` creates a relative-asset mobile build and synchronizes it into the native platforms.
+Capacitor 9 is configured around the existing React, Vite, and Zustand app. The Capacitor config (`frontend/capacitor.config.ts`) and the Android project (`frontend/android/`) live in `frontend/`, and all commands below are run from `frontend/`. The regular `npm run build` remains the web build. `npm run cap:sync` creates a relative-asset mobile build and synchronizes it into the native platforms.
 
 ## Platform setup
 
-- Android project: generated in `android/` with app id `com.swiggy.campuspantry`.
+- Android project: generated in `frontend/android/` with app id `com.swiggy.campuspantry`.
 - iOS project: not generated on Windows. Creating or building it requires macOS and Xcode; a cloud Mac build service is an alternative.
 - Android builds require Android Studio 2026.1.4 or newer for Capacitor 9, plus Android SDK API 26 or newer. Capacitor 9 requires Node.js 24 or newer.
 - iOS builds require macOS and Xcode 27 or newer for Capacitor 9.
@@ -29,10 +29,11 @@ Capacitor 9 is configured around the existing React, Vite, and Zustand app. The 
 ## Commands
 
 ```sh
+cd frontend
 npm run cap:sync
 npm run cap:open:android
 ```
 
-After sync, open `android/` in Android Studio, install the required SDK platform/build tools, then run the app on an emulator or device. On macOS, use `npm run cap:open:ios` after adding the iOS platform there.
+After sync, open `frontend/android/` in Android Studio (or run `npm run cap:open:android`), install the required SDK platform/build tools, then run the app on an emulator or device. On macOS, use `npm run cap:open:ios` after adding the iOS platform there.
 
 Capacitor references: [environment setup](https://capacitorjs.com/docs/getting-started/environment-setup) and [version support policy](https://capacitorjs.com/docs/main/reference/support-policy).
