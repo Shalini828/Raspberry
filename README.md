@@ -9,7 +9,7 @@ suppliers, student verification and reports.
 |---|---|---|
 | Web app | React 18, TypeScript, Vite, Tailwind, Zustand | `frontend/` |
 | API | FastAPI, SQLAlchemy 2, Alembic, PostgreSQL | `backend/` |
-| Android app | Capacitor 9 (wraps the web app) | `android/`, `capacitor.config.ts` |
+| Android app | Capacitor 9 (wraps the web app) | `frontend/android/`, `frontend/capacitor.config.ts` |
 
 ## What it does
 
@@ -24,11 +24,17 @@ suppliers, student verification and reports.
 
 **Pantry staff** (attendant, pantry manager)
 - Order queue for their own pantries: mark orders ready, scan the receipt QR at pickup.
-- Managers: stock in, adjustments, stock counts, expiry write-offs, stock history.
+- Managers: stock in, adjustments, stock counts, expiry write-offs, stock history,
+  "Notify staff" about stock alerts, and the pantry QR poster (download as PNG).
 
 **Admins**
 - Pantries (with QR codes), products, offers and bundles, suppliers and restock orders.
-- Low-stock and expiry alerts with restock suggestions.
+- Low-stock and expiry alerts with restock suggestions. Alerts are also checked on a schedule
+  (every `ALERT_CHECK_INTERVAL_MINUTES`, default 60) and sent to admins and that pantry's managers.
+- Rotate a pantry's QR code (old printed posters stop working).
+- Refunds needing attention (Orders page): cancelled paid orders whose refund failed, with Retry.
+- University access (Settings page): share one of your universities with another admin, or
+  remove one; every university keeps at least one admin.
 - Student ID card review queue and sales/stock/verification reports, limited to the
   universities assigned to that admin.
 
@@ -115,6 +121,37 @@ python scripts/make_test_id_card.py "Test Student" GBU2026001 card.png
 With `EMAIL_DEBUG=true` (development only), the email code is shown in the API response
 instead of being emailed.
 
+## Run with Docker
+
+For a demo without installing Python, PostgreSQL or Tesseract. Needs Docker with Compose v2.
+
+```sh
+cp .env.docker.example .env       # in the repo root; replace every "replace-me" value
+docker compose up --build
+```
+
+This starts PostgreSQL 16, the API (it runs `alembic upgrade head` on every start) and the web
+app in API mode. Open http://localhost:8080; the API is at http://localhost:8000
+(http://localhost:8000/health, http://localhost:8000/docs).
+
+Demo data is not loaded automatically. Once the stack is up, run each seed script once (they
+only run when `APP_ENV` is `development` or `test`, the default in `.env.docker.example`):
+
+```sh
+docker compose run --rm backend python scripts/seed_demo.py
+docker compose run --rm backend python scripts/seed_verification.py
+```
+
+- The root `.env` is git-ignored. `docker-compose.yml` refuses to start if `DB_PASSWORD`,
+  `JWT_SECRET_KEY` or `PAYMENT_WEBHOOK_SECRET` is missing.
+- The database lives in the `pgdata` volume and uploaded ID cards in `id_uploads`. The database
+  password is only applied when the volume is first created; `docker compose down -v` deletes
+  both volumes (and all data).
+- Ports come from `BACKEND_PORT`, `FRONTEND_PORT` and `DB_HOST_PORT` in `.env`. The API address
+  is built into the web app, so after changing `BACKEND_PORT` or `FRONTEND_PORT` run
+  `docker compose up --build`.
+- This setup is for local development and demos only (demo payments and `EMAIL_DEBUG` are on).
+
 ## Tests
 
 ```powershell
@@ -129,7 +166,7 @@ npm test
 
 Backend tests run against the database in `backend/.env`; each test is rolled back, so your data
 is not changed. GitHub Actions runs the backend tests (with PostgreSQL and Tesseract) on every
-push to `main`.
+push to `main`, and the frontend tests and build whenever `frontend/` changes.
 
 ## Project layout
 
@@ -149,8 +186,9 @@ frontend/
   src/
     pages/       student, attendant, admin and sign-in screens
     services/    API client (services/api/) and demo-mode services
-    store/       app state (Zustand)
-android/         Capacitor Android project
+      store/       app state (Zustand)
+  android/       Capacitor Android project (`npm run cap:sync` from frontend/)
+  capacitor.config.ts
 ```
 
 ## More documentation
