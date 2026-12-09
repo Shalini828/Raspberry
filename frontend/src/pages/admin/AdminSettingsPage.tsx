@@ -6,6 +6,7 @@ import { isApiMode } from '@/services/apiClient';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { UniversityAccessCard } from '@/components/admin/UniversityAccessCard';
 
 export const AdminSettingsPage: React.FC = () => {
   const resetDemoState = useAppStore((s) => s.resetDemoState);
@@ -48,6 +49,8 @@ export const AdminSettingsPage: React.FC = () => {
           All business logic lives cleanly inside <code className="rounded bg-surface-subtle px-1">src/services/</code> and <code className="rounded bg-surface-subtle px-1">src/store/</code>, allowing seamless replacement of local mock handlers with live REST calls once the FastAPI backend is deployed.
         </p>
       </Card>
+
+      {isApiMode() && <UniversityAccessCard />}
 
       <Card className="p-6 space-y-4">
         <div className="flex items-center gap-2.5">

@@ -12,6 +12,7 @@ import { formatDateTime, formatINR } from '@/utils/format';
 import { OrderCancellationModal } from '@/components/orders/OrderCancellationModal';
 import { canStaffCancelOrder, orderStatusBadge, paymentStatusBadge } from '@/utils/orderStatus';
 import { isApiMode } from '@/services/apiClient';
+import { PendingRefundsPanel } from '@/components/admin/PendingRefundsPanel';
 
 export const AdminOrdersPage: React.FC = () => {
   const orders = useAppStore((s) => s.orders);
@@ -87,6 +88,8 @@ export const AdminOrdersPage: React.FC = () => {
       </div>
 
       {actionMessage && <p role="status" aria-live="polite" className="rounded-control border border-status-success/20 bg-status-success-bg px-3 py-2 text-sm font-medium text-status-success">{actionMessage}</p>}
+
+      {apiMode && activeRole === 'admin' && <PendingRefundsPanel />}
 
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
