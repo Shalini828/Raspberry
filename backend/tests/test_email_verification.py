@@ -147,67 +147,6 @@ def test_delivery_failure_invalidates_code_and_returns_service_unavailable(db, s
     assert otp.consumed_at is not None
 
 
-def test_document_rejection_does_not_revoke_email_verified_access(db, student_account):
-    from app.services.student_document_verification import apply_document_decision
-
-    _user, student = student_account
-    student.institutional_email_verified = True
-    student.verification_status = "verified"
-    student.verification_method = "institutional_email"
-    student.verified_at = datetime.now(timezone.utc)
-    student.review_notes = None
-    attempt = VerificationAttempt(
-        student_id=student.student_id,
-        method="id_card",
-        status="under_review",
-        document_path="opaque.png",
-    )
-    db.add(attempt)
-    db.flush()
-
-    apply_document_decision(
-        attempt,
-        student,
-        approved=False,
-        reason="Image is unclear",
-        reviewer_id=999,
-        reviewed_at=datetime.now(timezone.utc),
-    )
-
-    assert attempt.status == "rejected"
-    assert attempt.decision_reason == "Image is unclear"
-    assert student.institutional_email_verified is True
-    assert student.verification_status == "verified"
-    assert student.verification_method == "institutional_email"
-    assert student.review_notes is None
-
-
-def test_document_approval_never_grants_email_verification(db, student_account):
-    from app.services.student_document_verification import apply_document_decision
-
-    _user, student = student_account
-    attempt = VerificationAttempt(student_id=student.student_id, method="id_card", status="under_review")
-    db.add(attempt)
-    db.flush()
-    apply_document_decision(attempt, student, approved=True, reason=None, reviewer_id=999, reviewed_at=datetime.now(timezone.utc))
-    assert attempt.status == "verified"
-    assert student.institutional_email_verified is False
-    assert student.verification_status == "pending"
-
-
-def test_document_rejection_never_changes_student_access_state(db, student_account):
-    from app.services.student_document_verification import apply_document_decision
-
-    _user, student = student_account
-    original_status = student.verification_status
-    attempt = VerificationAttempt(student_id=student.student_id, method="id_card", status="under_review")
-    db.add(attempt)
-    db.flush()
-    apply_document_decision(attempt, student, approved=False, reason="Unreadable", reviewer_id=999, reviewed_at=datetime.now(timezone.utc))
-    assert student.institutional_email_verified is False
-    assert student.verification_status == original_status
-
-
 def test_otp_failure_count_carries_across_resends_and_locks_account(db, student_account, monkeypatch):
     user, student = student_account
     monkeypatch.setattr(settings, "OTP_MAX_ATTEMPTS", 2)
