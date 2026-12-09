@@ -13,6 +13,7 @@ import { Modal } from '@/components/common/Modal';
 import { QrCodeView } from '@/components/common/QrCodeView';
 import { PantryFormModal } from '@/components/admin/PantryFormModal';
 import { PantryStaff } from '@/components/admin/PantryStaff';
+import { PantryQrActions } from '@/components/admin/PantryQrActions';
 
 export const AdminPantriesPage: React.FC = () => {
   const pantries = useAppStore((s) => s.pantries);
@@ -233,6 +234,16 @@ export const AdminPantriesPage: React.FC = () => {
             <Button variant="outline" onClick={() => window.print()}>
               Print Pantry Poster
             </Button>
+            {apiMode && (
+              <PantryQrActions
+                pantry={qrModalPantry}
+                canRotate={activeRole === 'admin'}
+                onRotated={(updated) => {
+                  setQrModalPantry(updated);
+                  setActionMessage(`New QR issued for ${updated.name}. Print and replace the old poster.`);
+                }}
+              />
+            )}
           </div>
         )}
       </Modal>
