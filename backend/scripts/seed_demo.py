@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import select  # noqa: E402
 
 import app.models  # noqa: E402,F401  (registers every model)
-from app.core.config import settings  # noqa: E402
+from app.core.config import require_dev_or_test, settings  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.database.connection import SessionLocal  # noqa: E402
 from app.models.hostel import Hostel  # noqa: E402
@@ -89,6 +89,7 @@ def assign_demo_attendant(db, data: dict) -> None:
 
 
 def main() -> None:
+    require_dev_or_test("load demo data")   # demo accounts all use password123
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     db = SessionLocal()
     try:

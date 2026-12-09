@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import select  # noqa: E402
 
 import app.models  # noqa: E402,F401  (registers every model)
+from app.core.config import require_dev_or_test  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.database.connection import SessionLocal  # noqa: E402
 from app.models.student_registry import StudentRegistryRecord  # noqa: E402
@@ -53,6 +54,7 @@ STAFF = [
 
 
 def main() -> None:
+    require_dev_or_test("load demo verification data")   # demo accounts all use password123
     db = SessionLocal()
     try:
         universities = {u.name: u for u in db.scalars(select(University))}

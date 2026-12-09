@@ -15,6 +15,7 @@ def base_settings(**overrides):
         # _env_file=None skips .env, but environment variables still apply (CI sets
         # EMAIL_DEBUG=true), so pin the default here. A test can still override it.
         "EMAIL_DEBUG": False,
+        "DEMO_PAYMENTS_ENABLED": False,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
@@ -76,3 +77,14 @@ def test_production_delivery_does_not_log_otp_or_smtp_credentials(monkeypatch, c
     assert "654321" not in caplog.text
     assert "private-user" not in caplog.text
     assert "private-password" not in caplog.text
+
+
+
+def test_production_cannot_enable_demo_payments():
+    with pytest.raises(ValidationError, match="DEMO_PAYMENTS_ENABLED must be false in production"):
+        base_settings(APP_ENV="production", DEMO_PAYMENTS_ENABLED=True)
+
+
+def test_demo_payments_allowed_outside_production():
+    for env in ("development", "test", "staging"):
+        assert base_settings(APP_ENV=env, DEMO_PAYMENTS_ENABLED=True)

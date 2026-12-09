@@ -96,6 +96,9 @@ class Settings(BaseSettings):
     def validate_verification_settings(self):
         if self.EMAIL_DEBUG and self.APP_ENV not in ("development", "test"):
             raise ValueError("EMAIL_DEBUG can only be enabled in development or test")
+        if self.DEMO_PAYMENTS_ENABLED and self.APP_ENV == "production":
+            # Demo payment marks orders paid without any money moving.
+            raise ValueError("DEMO_PAYMENTS_ENABLED must be false in production")
         if self.SMTP_USE_SSL and self.SMTP_USE_STARTTLS:
             raise ValueError("Configure SMTP_USE_SSL or SMTP_USE_STARTTLS, not both")
         if bool(self.SMTP_USERNAME) != bool(self.SMTP_PASSWORD):
@@ -111,3 +114,11 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+def require_dev_or_test(action: str) -> None:
+    """Stop a script that must never run against a real deployment (e.g. demo seed data)."""
+    if settings.APP_ENV not in ("development", "test"):
+        raise SystemExit(
+            f"Refusing to {action}: APP_ENV is '{settings.APP_ENV}'. "
+            "This is only allowed when APP_ENV is development or test."
+        )
