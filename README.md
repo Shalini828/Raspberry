@@ -15,9 +15,10 @@ suppliers, student verification and reports.
 
 **Students**
 - Sign up with their university and roll number.
-- Get verified by a one-time code sent to their university email, or by uploading a photo of
-  their student ID card. The card is read with OCR and checked against the university's
-  records; unclear cards go to an admin. Only verified students can order.
+- Get verified by uploading a photo of their student ID card. The card is read with OCR and
+  checked against the university's records; unclear cards go to an admin. Only students with a
+  verified ID card can order. Confirming the university email with a one-time code is an
+  optional first step.
 - Scan a pantry QR code, browse what is in stock, apply offers, order and pay.
 - Get a QR receipt, follow the order status, cancel (with refund if paid), and see past orders.
 - Receive notifications (verification result, order ready, order expired).

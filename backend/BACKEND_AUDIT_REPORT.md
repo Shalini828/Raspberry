@@ -13,8 +13,8 @@ business routes existed and no test passed. Now:
 - **96 API operations** are registered under `/api/v1` (OpenAPI generated from `app.main`).
 - **208 tests pass, 1 skipped**, locally and in GitHub Actions CI on PostgreSQL 18.
 - The Alembic chain applies cleanly to an empty database and has a **single head** (`c6fcc08b44e3`).
-- The full student journey works through the API: register, verify (email OTP or ID card,
-  with admin review), scan a pantry QR, browse, order, pay (demo), get a receipt, and pick up
+- The full student journey works through the API: register, verify (ID card, with admin
+  review; email OTP is an optional first step), scan a pantry QR, browse, order, pay (demo), get a receipt, and pick up
   at the counter.
 
 Every blocker from the previous audit is resolved (section I). What remains is mostly

@@ -56,18 +56,27 @@ Make a test card: `python scripts/make_test_id_card.py "Test Student" GBU2026001
 ```
 register ──► status "pending"
                │
-               ├─ email ends with the university's domain?
-               │     └─ yes ─► request OTP ─► enter 6 digits ─► "verified"
+               ├─ optional first step: email ends with the university's domain?
+               │     └─ yes ─► request OTP ─► enter 6 digits ─► "verified", method "institutional_email"
+               │                                                (email confirmed, but can't shop yet)
                │
-               └─ otherwise (or as well) ─► upload ID card photo
-                     ├─ card matches the registry      ─► "verified"      (instant)
+               └─ required: upload ID card photo
+                     ├─ card matches the registry      ─► "verified", method "id_card"  (instant, can shop)
                      ├─ can't be sure / not in registry ─► "under_review" ─► admin approves or rejects
                      └─ doesn't match / course ended   ─► "rejected"      (can retry while attempts remain)
 ```
 
-A student can shop once `verification_status` is `"verified"`, by either method. Verification
-expires after a year, or earlier if the registry says the course ends sooner; the status then
-becomes `"expired"` and the student verifies again.
+**Shopping needs a verified ID card** (team rule): a student can browse pantries and order only
+when `verification_status` is `"verified"` **and** `verification_method` is `"id_card"`.
+Confirming the university email is a first step only; such a student still uploads their card,
+and gets `403` "Upload your student ID card to start shopping: email confirmation alone is not
+enough" from pantry and order endpoints until then.
+
+If an email-confirmed student's card is rejected or sent for review, `verification_status`
+changes to `"rejected"` / `"under_review"`; `institutional_email_verified` stays `true`.
+
+Verification expires after a year, or earlier if the registry says the course ends sooner; the
+status then becomes `"expired"` and the student verifies again.
 
 Statuses: `pending`, `under_review`, `verified`, `rejected`, `expired`.
 
@@ -77,7 +86,8 @@ Which screen to show, from `GET /students/status`:
 | --- | --- |
 | `pending` | Verification options. Offer email OTP only if the user's email ends with the university's `email_domain` (from `GET /universities`); always offer ID card upload. |
 | `under_review` | "Your ID card is being checked by an admin." No upload button. |
-| `verified` | Normal app. Optionally show `valid_until`. |
+| `verified`, method `institutional_email` | "Email confirmed. Upload your student ID card to start shopping", with the upload button. |
+| `verified`, method `id_card` | Normal app. Optionally show `valid_until`. |
 | `rejected` | `rejection_reason`, plus the upload button again if `attempts_remaining > 0`. |
 | `expired` | "Your verification has expired", plus the verification options. |
 
@@ -289,7 +299,7 @@ Show `message` to the student. `match_score` is for information only.
 | `400` "Image resolution is too large" | huge photo: resize before upload |
 | `413` "Image must be under 5 MB" | too large: compress or resize before upload |
 | `415` "Upload a JPEG, PNG or WEBP image" | e.g. GIF, HEIC |
-| `409` "You are already verified" | refresh status |
+| `409` "You are already verified" | already verified **by ID card**: refresh status (email-confirmed students may still upload) |
 | `409` "Your ID card is already waiting for manual review" | show the under-review screen |
 | `429` "No verification attempts left. Please contact the pantry admin." | out of attempts |
 
@@ -417,6 +427,9 @@ student sees this reason as `rejection_reason`.
   and `msg`. Use `loc[1]` to put the message next to the right form field.
 - `401` on any request: the token is missing or expired (after 60 minutes). The client calls
   the unauthorized handler; send the user to sign-in.
+- `403` "Upload your student ID card to start shopping: email confirmation alone is not
+  enough" from pantry or order endpoints: the student confirmed their email only; show the
+  ID card upload.
 - `403` "Student verification required (current status: pending)" from pantry or order
   endpoints: send the student to the verification screen.
 
