@@ -11,7 +11,7 @@ T = TypeVar("T")
 
 
 class Page(BaseModel, Generic[T]):
-    """List envelope from BACKEND_INTEGRATION.md: {items, total, page, page_size}."""
+    """Standard list envelope used across the API: {items, total, page, page_size}."""
     items: list[T]
     total: int
     page: int

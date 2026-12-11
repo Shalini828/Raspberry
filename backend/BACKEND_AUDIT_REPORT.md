@@ -1,114 +1,124 @@
 # Swiggy Campus Pantry Backend Audit Report
 
-**Audit date:** 8 December 2026 (replaces the 6 December 2026 audit)
+**Audit date:** 11 December 2026 (replaces the 8 December 2026 audit)
 
-**Scope:** `backend/` at commit `54a8ee7` on `main`, the CI workflow, and the frontend API
-services. Every claim below was checked against the code or a command run on this date.
+**Scope:** `backend/` at commit `7c617cc` on `main`, the CI workflows, Docker Compose and the
+frontend API services. Every claim below was checked against the code or a command run on
+this date.
 
 ## A. Executive summary
 
-The backend has moved from a foundation to a working prototype API. On 6 December only five
-business routes existed and no test passed. Now:
+The backend is feature-complete for the prototype and connected to the frontend:
 
-- **96 API operations** are registered under `/api/v1` (OpenAPI generated from `app.main`).
-- **208 tests pass, 1 skipped**, locally and in GitHub Actions CI on PostgreSQL 18.
-- The Alembic chain applies cleanly to an empty database and has a **single head** (`c6fcc08b44e3`).
+- **99 API operations** are registered under `/api/v1` (OpenAPI generated from `app.main`).
+- **271 tests pass, 1 skipped**, locally and in GitHub Actions on PostgreSQL 18. The frontend
+  has its own CI job (166 Vitest tests and the build) and 4 Playwright specs that run against
+  the real API.
+- The Alembic chain applies cleanly to an empty database and has a **single head**
+  (`a7c3e91d2b40`).
 - The full student journey works through the API: register, verify (ID card, with admin
-  review; email OTP is an optional first step), scan a pantry QR, browse, order, pay (demo), get a receipt, and pick up
-  at the counter.
+  review; email OTP is an optional first step), scan a pantry QR, browse, order, pay (demo),
+  get a receipt, pick up at the counter, or cancel with an automatic refund.
+- `docker compose up` starts PostgreSQL, the API and the built frontend.
 
-Every blocker from the previous audit is resolved (section I). What remains is mostly
-production hardening: real payment provider, order cancellation and refunds, refresh tokens,
-rate limiting, and frontend wiring for registration, verification and notifications.
+What remains is small cleanup (section J) and production-only work: a real payment provider,
+refresh tokens and an audit-log viewer.
 
 ## B. Architecture
 
 ```text
 backend/
   app/
-    core/       config.py (validated settings), security.py (bcrypt + JWT), deps.py (auth/role/scope guards)
+    core/       config.py (validated settings), security.py (bcrypt + JWT),
+                deps.py (auth, role, verified-student and university-scope guards), rate_limit.py
     database/   base.py, connection.py
-    models/     27 SQLAlchemy models
-    routers/    15 routers: auth, students, universities, admin, notifications, analytics, payments,
-                pantries, products, inventory, alerts, suppliers, offers, orders, pantry_staff
+    models/     28 SQLAlchemy models
+    routers/    17 routers: auth, students, universities, admin, admin_access, notifications,
+                analytics, payments, refunds, pantries, products, inventory, alerts, suppliers,
+                offers, orders, pantry_staff
     schemas/    Pydantic request/response models
-    services/   23 services (verification, OCR, inventory, orders, payments, receipts, pickup, ...)
-    workers/    reservation_worker.py (reservation expiry + scheduled stock alerts; started by the app lifespan when RUN_RESERVATION_WORKER=true)
+    services/   22 services (verification, OCR, inventory, orders, payments, refunds, receipts, pickup, ...)
+    workers/    reservation_worker.py: reservation expiry + scheduled stock-alert checks
+                (started by the app lifespan when RUN_RESERVATION_WORKER=true)
     main.py
   alembic/versions/   migration chain, single head
-  scripts/            seed_demo.py, seed_verification.py, make_test_id_card.py
-  tests/              13 test modules
+  scripts/            seed_demo.py, seed_verification.py (development/test only), make_test_id_card.py
+  tests/              19 test modules
+  Dockerfile
   FRONTEND_INTEGRATION.md   auth/verification/admin contract for the frontend
-.github/workflows/backend-tests.yml   CI: PostgreSQL 18 + Tesseract, migrate, pytest
+docker-compose.yml          PostgreSQL + API + nginx frontend
+.github/workflows/          backend-tests.yml (PostgreSQL 18 + Tesseract), frontend-tests.yml
 ```
 
 - Stack: FastAPI, SQLAlchemy 2, Alembic, PostgreSQL (`psycopg`), pydantic-settings, PyJWT,
   bcrypt, APScheduler, pytesseract + Pillow + rapidfuzz (ID cards), qrcode.
-- Settings refuse unsafe combinations at startup (e.g. `EMAIL_DEBUG=true` outside
-  `APP_ENV=development|test`). `.env.example` lists every setting.
-- `/health` is still static and does not check the database.
-- `requirements.txt` pins only APScheduler. No lint or type-check step yet.
+- All 17 dependencies are pinned to exact versions in `requirements.txt`.
+- Settings refuse unsafe combinations at startup: `EMAIL_DEBUG` outside development/test,
+  demo payments in production, SMTP without TLS in production.
+- `/health` runs `SELECT 1` and returns 503 when the database is unreachable.
+- No lint or type-check step yet.
 
 ## C. Module-wise status
 
-Scoring is unchanged from the previous audit: `COMPLETE` = working, covered by tests, and
-exposed through the API; `PARTIALLY COMPLETE` = useful but missing a production piece.
+`COMPLETE` = working, covered by tests, and exposed through the API; `PARTIALLY COMPLETE` =
+useful but missing a production piece.
 
 | # | Module | Status | Evidence | Remaining |
 |---|---|---|---|---|
-| 1 | Authentication and authorization | **COMPLETE** | `deps.py`: current user reloaded from DB, role guards, `require_verified_student`, pantry-scope checks for managers/attendants. | — |
-| 2 | Registration and login | **COMPLETE** | `routers/auth.py`; role forced to `student`, hostel/university check, generic login error with timing-safe dummy hash; `test_auth.py`. | — |
-| 3 | JWT refresh and logout | **PARTIALLY COMPLETE** | 60-minute access tokens with issuer/audience/expiry checks; frontend keeps them in memory only. | No refresh token, revocation or server logout. |
-| 4 | Student management | **COMPLETE** | `GET /students/status`, verification expiry handling, attempts counters. | — |
-| 5 | Universities and hostels | **PARTIALLY COMPLETE** | Public `GET /universities` with hostels and search; data loaded by seed scripts. | No admin create/edit API. |
-| 6 | Email OTP verification | **COMPLETE** | `email_verification.py`: hashed codes, 10-min expiry, 60 s resend cooldown, account-wide lockout after 5 wrong codes, SMTP with 503 on failure, dev-only `dev_otp`. | — |
-| 7 | ID card verification | **COMPLETE** | `id_storage.py` (real image decoding, size/pixel limits, PNG re-encode), `ocr.py`, `id_matching.py` (registry match, fuzzy name, course-end check), `id_verification.py` (row lock, 5 attempts, last attempt goes to a human, photo kept only for review). | — |
-| 8 | Admin verification review | **COMPLETE** | `/admin/verifications/*`: pending queue, image (`no-store`), approve/reject with reason; photo deleted after decision; audit + notification. | — |
-| 9 | Pantry management | **COMPLETE** | `/admin/pantries` CRUD, hostel/university consistency check. | — |
-| 10 | Pantry QR | **COMPLETE** | `POST /pantries/scan`, `qr.png`, `qr/rotate`; student schema omits `qr_token`. | — |
-| 11 | Product catalogue | **COMPLETE** | `/admin/products`, `/products/categories`, `/pantries/{id}/products` (sellable stock only). | — |
-| 12 | Pantry inventory | **COMPLETE** | `/admin/inventory`: stock-in, adjust, reconcile, batches, movements ledger; managers scoped to assigned pantries. | — |
-| 13 | Reservations, adjustments, replenishment | **COMPLETE** | Row-locked reservations; worker releases expired ones; suppliers and replenishment orders with receive. | — |
-| 14 | Expiry and low-stock alerts | **COMPLETE** | `alert_service.py` (now in services, importable), `/admin/alerts`, recommendations, write-off-expired. | — |
-| 15 | Orders and history | **COMPLETE** | `POST/GET /orders`, `/orders/{id}`; verified students only; pantry must be in the student's university; idempotency key; orders reserve only sellable (non-expired) stock. | Cancellation (see 19). |
-| 16 | Pricing and offers | **COMPLETE** | Server-side prices from inventory; promo codes validated by `offer_service`; `/offers/validate`. | Tax fixed at zero by design. |
-| 17 | Payment initiation | **PARTIALLY COMPLETE** | `POST /orders/{id}/pay` (demo, behind `DEMO_PAYMENTS_ENABLED`), `POST /payments/` creates a pending payment; one successful payment per order. | No real provider (Razorpay etc.). |
-| 18 | Payment webhook | **COMPLETE** | `/payments/webhook`: HMAC signature, event-id idempotency, state checks; `test_webhook_security.py`. | — |
-| 19 | Cancellation and refunds | **NOT IMPLEMENTED** | Only automatic reservation expiry. | Student/staff cancel with stock release; refund flow. |
-| 20 | Digital receipts | **COMPLETE** | Issued in the payment transaction; `GET /orders/{id}/receipt`; `void_receipt`; portable numbering. | — |
-| 21 | Attendant pickup/redemption | **COMPLETE** | `/admin/orders` queue, lookup, ready, pickup; row locks; one-time redemption; pantry assignment checks. | — |
-| 22 | Admin management | **COMPLETE** | Pantries, products, inventory, suppliers, offers, bundles, pantry staff assignment. | — |
-| 23 | Analytics | **COMPLETE** | 7 `/admin/analytics/*` reports (sales, top products, near-expiry, waste, offers, verifications); refunded/cancelled excluded. | — |
-| 24 | Audit logs | **PARTIALLY COMPLETE** | `log_action` used by auth, verification, admin, inventory, pantries, products, offers, suppliers, pickup. | No API to read the audit log; orders/payments not logged. |
+| 1 | Authentication and authorization | **COMPLETE** | `deps.py`: user reloaded from DB on every request, role guards, verified-student guard, pantry scope for managers/attendants, university scope for admins. | — |
+| 2 | Registration and login | **COMPLETE** | Role forced to `student`; timing-safe login; rate limits per IP and per account (`rate_limit.py`, `test_rate_limit.py`). | — |
+| 3 | JWT refresh and logout | **PARTIALLY COMPLETE** | 60-minute access tokens with issuer/audience/expiry checks; frontend keeps them in memory only. | No refresh token or revocation. |
+| 4 | Student management | **COMPLETE** | `GET /students/status`, verification expiry, attempt counters. | — |
+| 5 | Universities, hostels, admin scope | **PARTIALLY COMPLETE** | Public `GET /universities`; `/admin/university-assignments` assigns admins to universities. | Universities and hostels are created by seed scripts only. |
+| 6 | Email OTP | **COMPLETE** | Hashed codes, expiry, resend cooldown, account lockout, SMTP with 503 on failure, dev-only `dev_otp`. Optional first step: it does not unlock shopping. | — |
+| 7 | ID card verification | **COMPLETE** | Image validation and re-encoding, OCR, registry match (roll, fuzzy name, course end), 5 attempts, last attempt goes to an admin. **Required to shop.** | — |
+| 8 | Admin verification review | **COMPLETE** | `/admin/verifications/*` limited to the admin's universities (other campuses get 404); photo `no-store`, deleted after the decision. | — |
+| 9 | Pantry management | **COMPLETE** | `/admin/pantries` CRUD, hostel/university consistency. | — |
+| 10 | Pantry QR | **COMPLETE** | Scan, PNG poster, admin-only rotation; student responses omit the QR secret. | — |
+| 11 | Product catalogue | **COMPLETE** | Products, categories, sellable-stock catalogue. | — |
+| 12 | Pantry inventory | **COMPLETE** | Stock-in, manual adjust, reconcile, batches, movement ledger; managers scoped to their pantries. | — |
+| 13 | Reservations and replenishment | **COMPLETE** | Row-locked reservations released by the worker; suppliers and restock orders with receive. | — |
+| 14 | Expiry and low-stock alerts | **COMPLETE** | `/admin/alerts`, restock recommendations, "notify staff", and a scheduled check in the worker (`test_stock_alerts.py`). | — |
+| 15 | Orders and history | **COMPLETE** | ID-card-verified students only; pantry must be in the student's university; idempotency key; only non-expired stock is reserved. | — |
+| 16 | Pricing and offers | **COMPLETE** | Server-side prices; promo codes validated (`/offers/validate`) and applied at order time. | Tax fixed at zero by design. |
+| 17 | Payment initiation | **PARTIALLY COMPLETE** | Demo payment (`DEMO_PAYMENTS_ENABLED`, refused in production); pending payment for a provider. | No real provider (Razorpay etc.). |
+| 18 | Payment webhook | **COMPLETE** | HMAC signature, event-id idempotency, state checks. | — |
+| 19 | Cancellation and refunds | **COMPLETE** | Student and staff cancel release stock and void the receipt; paid orders are refunded (demo); `/admin/refunds` lists stuck refunds and retries them. | Cancel paths should call `void_receipt` (cleanup, section J). |
+| 20 | Digital receipts | **COMPLETE** | Issued with the payment; QR for the owner only; void on cancel/refund. | — |
+| 21 | Attendant pickup | **COMPLETE** | Queue, lookup, ready, pickup with row locks; one-time redemption; pantry assignment checks. | — |
+| 22 | Admin management | **COMPLETE** | Pantries, products, inventory, suppliers, offers, bundles, pantry staff, admin university access. | — |
+| 23 | Analytics | **COMPLETE** | 7 reports under `/admin/analytics`, limited to the admin's universities. | — |
+| 24 | Audit logs | **PARTIALLY COMPLETE** | `log_action` across auth, verification, admin, inventory, catalogue, orders, pickup. | No API to read the audit log. |
 
-## D. API inventory (96 operations)
+## D. API inventory (99 operations)
 
 | Area | Operations | Who |
 |---|---|---|
 | Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | public / signed in |
 | Universities | `GET /universities` | public |
 | Student verification | `GET /students/status`, `POST /students/verify/email/request`, `POST /students/verify/email/confirm`, `POST /students/verify/id-card` | student |
-| Admin verification | `GET /admin/verifications/pending`, `GET .../{id}/document`, `POST .../{id}/approve`, `POST .../{id}/reject` | admin |
+| Admin verification | `GET /admin/verifications/pending`, `GET .../{id}/document`, `POST .../{id}/approve`, `POST .../{id}/reject` | admin (own universities) |
+| Admin access | `GET /admin/university-assignments`, `PUT` / `DELETE .../{university_id}/admins/{user_id}` | admin |
 | Notifications | `GET /notifications`, `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all` | signed in |
-| Pantries (student) | `GET /pantries`, `POST /pantries/scan`, `GET /pantries/{id}`, `/products`, `/offers`, `/bundles`, `POST /offers/validate`, `GET /products/categories` | verified student |
-| Orders (student) | `POST /orders`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `GET /orders/{id}/receipt` | verified student |
-| Payments | `POST /payments/`, `POST /payments/webhook` | student / provider (signed) |
-| Staff counter | `GET /admin/orders`, `GET /admin/orders/{id}`, `POST /admin/orders/lookup`, `/{id}/ready`, `/pickup` | attendant, manager, admin (pantry-scoped) |
+| Pantries (student) | `GET /pantries`, `POST /pantries/scan`, `GET /pantries/{id}`, `/products`, `/offers`, `/bundles`, `POST /offers/validate`, `GET /products/categories` | ID-card-verified student |
+| Orders (student) | `POST /orders`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orders/{id}/cancel`, `GET /orders/{id}/receipt` | ID-card-verified student |
+| Payments and refunds | `POST /payments/`, `POST /payments/webhook`, `GET /admin/refunds`, `POST /admin/refunds/{order_id}/retry` | student / provider (signed) / admin |
+| Staff counter | `GET /admin/orders`, `GET /admin/orders/{id}`, `POST /admin/orders/lookup`, `/{id}/ready`, `/{id}/cancel`, `/pickup` | attendant, manager, admin (pantry-scoped) |
 | Inventory | 10 operations under `/admin/inventory` | manager (scoped), admin |
-| Admin catalogue | `/admin/pantries` (7), `/admin/products` (5), `/admin/offers` (5), `/admin/bundles` (5), `/admin/suppliers` (5), `/admin/replenishment-orders` (5), `/admin/alerts` (3), `/admin/pantry-staff` (3) | admin |
-| Analytics | 7 under `/admin/analytics` | admin |
+| Admin catalogue | `/admin/pantries`, `/admin/products`, `/admin/offers`, `/admin/bundles`, `/admin/suppliers`, `/admin/replenishment-orders`, `/admin/alerts`, `/admin/pantry-staff` | admin |
+| Analytics | 7 under `/admin/analytics` | admin (own universities) |
 | Misc | `GET /`, `GET /health` | public |
 
-Full request/response examples for auth, verification and admin review are in
-`backend/FRONTEND_INTEGRATION.md`; pantries/orders are in `BACKEND2_GUIDE.md`.
+Request/response examples: `backend/FRONTEND_INTEGRATION.md` (auth, verification, admin
+review) and `BACKEND2_GUIDE.md` (pantries, catalogue, inventory, orders).
 
 ## E. Database and migrations
 
-- 27 models, all imported by `app/models/__init__.py` for Alembic metadata.
-- Migration chain merged into one head `c6fcc08b44e3`; CI runs `alembic upgrade head` on an
-  empty PostgreSQL 18 database on every push.
-- New since the last audit: email OTP lockout columns, verification attempts with review
-  fields, pantry assignments, payment webhook events, receipt void status, notifications.
+- 28 models, all imported by `app/models/__init__.py` for Alembic metadata.
+- Single head `a7c3e91d2b40`; CI runs `alembic upgrade head` on an empty PostgreSQL 18
+  database on every push.
+- New since the last audit: refunds, admin university assignments, and a data migration that
+  marks the seeded demo students as ID-card verified.
 - Campus consistency (student ↔ pantry university, hostel ↔ university) is enforced in
   service code, not by composite foreign keys.
 
@@ -116,101 +126,85 @@ Full request/response examples for auth, verification and admin review are in
 
 | Run | Result |
 |---|---|
-| `python -m pytest -q` (local, PostgreSQL 18) | **208 passed, 1 skipped** in 45 s |
-| GitHub Actions `backend-tests.yml` | green on `main` |
-| Skipped | `test_notifications_analytics.py:539` needs `TEST_POSTGRES_URL` (isolated DB) |
+| `python -m pytest -q` (local, PostgreSQL 18) | **271 passed, 1 skipped** in 77 s |
+| GitHub Actions: `backend-tests.yml`, `frontend-tests.yml` | green on `main` |
+| Skipped | `test_notifications_analytics.py:541` needs `TEST_POSTGRES_URL` (isolated DB) |
 
-Test modules: `test_auth`, `test_email_verification`, `test_id_verification`,
-`test_student_verification_api`, `test_verification_config`, `test_document_storage`,
-`test_api`, `test_backend2`, `test_order_service`, `test_pickup_receipts`,
-`test_pantry_staff`, `test_webhook_security`, `test_notifications_analytics`.
+Test modules: `test_admin_access`, `test_admin_refunds`, `test_api`, `test_auth`,
+`test_backend2`, `test_email_verification`, `test_health`, `test_id_verification`,
+`test_notifications_analytics`, `test_order_service`, `test_pantry_staff`,
+`test_pickup_receipts`, `test_rate_limit`, `test_seed_guard`, `test_shopping_needs_id_card`,
+`test_stock_alerts`, `test_student_verification_api`, `test_verification_config`,
+`test_webhook_security`.
 
-Tests run inside a rolled-back transaction, except the concurrency test in
-`test_order_service.py`, which commits real rows. Run it only against a throwaway database.
+Tests run inside a rolled-back transaction. The two concurrency tests in
+`test_order_service.py` need real commits and delete their own rows afterwards.
 
 ## G. Security
 
 ### Controls in place
 
 - bcrypt (with SHA-256 prehash) passwords; JWT with fixed algorithm, issuer, audience, expiry.
+- Login and registration rate limits (per IP, and wrong passwords per account).
 - User, role and active flag reloaded from the database on every request.
-- Shopping requires `verification_status == "verified"`; orders checked against the
-  student's university; managers and attendants limited to assigned pantries.
-- OTPs stored hashed, compared in constant time, returned in responses only in development.
-- ID images: content decoded and re-encoded, size and pixel limits, stored outside the web
-  root with generated names, served admin-only with `no-store`, deleted after decision or
-  when not needed for review.
-- Webhooks: HMAC signature and replay protection. Demo payments off unless explicitly enabled.
-- Student pantry responses don't include the QR secret; QR tokens can be rotated.
+- Shopping requires a verified ID card; orders checked against the student's university;
+  managers and attendants limited to their pantries; admins limited to their universities for
+  verification and analytics (another campus's attempt returns 404).
+- OTPs stored hashed, compared in constant time, shown in responses only in development.
+- ID images: decoded and re-encoded, size and pixel limits, stored outside the web root with
+  generated names, served to admins with `no-store`, deleted when no longer needed.
+- Webhooks: HMAC signature and replay protection. Demo payments refused in production; seed
+  scripts refuse to run outside development/test.
 - Pickup redemption uses row locks so a receipt can be redeemed only once.
 
 ### Open items
 
-1. No rate limiting on login, register or OTP request beyond the OTP cooldown and lockout.
-2. No refresh tokens or token revocation; a stolen token works until it expires (60 min).
-3. Failed payments leave the order pending until the reservation expires; there is no
-   cancel endpoint to release stock earlier.
-4. `/health` does not check the database.
-5. Dependencies are not version-pinned, so builds aren't reproducible.
+1. No refresh tokens or token revocation; a stolen token works until it expires (60 min).
+2. The rate limiter is in memory: it resets on restart and counts per server process.
 
-## H. Frontend integration readiness
+## H. Frontend integration
 
-- **Wired to the API:** login and `/auth/me` (`authApi.ts`), pantries/catalogue/inventory/admin
-  (`backend2Api.ts`), orders and receipts (`ordersApi.ts`), pantry staff (`pantryStaffApi.ts`).
-  `VITE_APP_MODE=api` switches these on; the token stays in memory (`session.ts`).
-- **Not wired yet:** registration, email OTP, ID card upload, admin verification review,
-  notifications, analytics. All backend endpoints for these exist and are documented in
-  `FRONTEND_INTEGRATION.md`.
-- **Known blocker for ID card upload:** `apiRequest` always sets
-  `Content-Type: application/json`; it must skip that header for `FormData` bodies (fix shown
-  in `FRONTEND_INTEGRATION.md`).
+Every backend feature used by the app is wired in API mode (`VITE_APP_MODE=api` in
+`frontend/.env`): sign-up, email OTP, ID card upload, admin verification review, notifications,
+pantries, catalogue, cart with promo check, orders, payment, receipts, cancellation, staff queue
+and pickup, inventory, suppliers, restock, alerts, refunds, admin access and analytics. The token
+stays in memory (`session.ts`). Not used by the app on purpose: `/payments/` and the webhook
+(for a real provider), and `/health`.
 
-## I. Previous blockers: status
+## I. Changes since the 8 December audit
 
-| 6 Dec blocker | Now |
+| Then | Now |
 |---|---|
-| Tests could not run without DB credentials | Fixed: local `.env` + CI PostgreSQL service; 208 pass |
-| App import blocked (bcrypt missing) | Fixed: app imports, OpenAPI generates 96 operations |
-| Frontend never called the API | Mostly fixed: API mode works for login, pantries, orders, staff (see H) |
-| Core API modules absent | Fixed: all except cancellation/refunds |
-| Orders didn't check student/pantry university | Fixed in `student_order_service.py` |
-| Alert module not importable | Fixed: `services/alert_service.py`, `/admin/alerts` |
-| Orders ignored expired batches | Fixed: orders reserve sellable stock only |
-| `EMAIL_DEBUG=True` default | Fixed: default off, only allowed in development/test |
-| Worker not started by the app | Fixed: started in the app lifespan |
+| No order cancellation or refunds | Student and staff cancel, automatic demo refunds, admin refund retry |
+| No rate limiting | Per-IP and per-account limits on login and registration |
+| `/health` static | Checks the database, 503 when it's down |
+| Dependencies unpinned | All pinned |
+| Verification queue visible to every admin | Limited to the admin's assigned universities; assignment API added |
+| Duplicate document-review queue | Removed |
+| Registration, verification, notifications not wired in the frontend | Wired, with Playwright tests against the real API |
+| No frontend CI, no Docker | Both added |
 
 ## J. Remaining work
 
 | Owner | Task | Priority |
 |---|---|---|
-| Backend 3 (orders) | Order cancellation (student before payment, staff before pickup) releasing reservations; make the concurrency test use a throwaway DB; end-to-end order test | P1 |
-| Frontend | Wire registration, verification (OTP + ID card), admin review, notifications, analytics; `FormData` fix in `apiClient.ts` | P1 |
-| Backend 1 (auth) | Rate limiting on login/register/OTP request; optional refresh tokens | P2 |
-| Backend 1 (platform) | `/health` DB check; pin `requirements.txt`; optional Docker Compose | P2 |
-| Any | Audit-log read API for admins; admin university/hostel CRUD; real payment provider and refunds | P3 |
+| Backend 3 (orders) | Make both cancel paths call `receipt_service.void_receipt` instead of setting the status by hand | P2 |
+| Frontend | Stub `ResizeObserver` in `src/test/setup.ts` (the analytics page test is flaky); test the Android app on a phone | P2 |
+| Team | Full browser run in API mode before the demo | P1 |
+| Any | Refresh tokens, audit-log viewer, university/hostel admin pages, real payment provider | P3 (production) |
 
 ## K. Completion estimate
 
-Same rule as the previous audit: `COMPLETE = 1`, `PARTIALLY COMPLETE = 0.25`,
-`NOT IMPLEMENTED = 0`, divided by 24 modules.
+`COMPLETE = 1`, `PARTIALLY COMPLETE = 0.25`, `NOT IMPLEMENTED = 0`, divided by 24 modules.
 
-19 complete, 4 partial (3, 5, 17, 24), 1 not implemented (19):
-`(19 + 4 × 0.25) / 24 = 20 / 24` = **83.3%** (was 11.5% on 6 December).
-
-This measures the backend as a working prototype. Production readiness additionally needs the
-open security items in G and a real payment provider.
-
-## L. Recommendation
-
-The backend is ready for frontend integration in API mode. Next, in order: the frontend wires
-the remaining auth/verification/notification screens using `FRONTEND_INTEGRATION.md`;
-Backend 3 adds order cancellation; then add rate limiting and the `/health` DB check before
-any public deployment.
+20 complete, 4 partial (3, 5, 17, 24): `(20 + 4 × 0.25) / 24 = 21 / 24` = **87.5%**
+(83.3% on 8 December, 11.5% on 6 December). The four partial modules are production-only gaps;
+for the prototype, the backend is complete.
 
 ### Commands run for this audit (from `backend/`)
 
 ```powershell
 python -m pytest -q -p no:cacheprovider -rs
 alembic heads
-python -c "from app.main import app; print(len(app.openapi()['paths']))"
+python -c "from app.main import app; print(sum(len(v) for v in app.openapi()['paths'].values()))"
 ```

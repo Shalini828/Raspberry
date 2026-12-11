@@ -171,7 +171,7 @@ There are 13 tests, covering scanning, stock-in, expired stock, adjustments, rec
 - The pantry QR contains `SCP-PANTRY:<token>`. Make sure `src/utils/qrPayload.ts` sends the scanned text as-is to `POST /pantries/scan` (or change `PANTRY_QR_PREFIX`).
 - `PATCH /admin/inventory/{id}` changes only `selling_price` / `reorder_level`. Quantity changes go through `stock-in`, `adjust` (needs a reason) or `reconcile`, so every change shows up in the ledger.
 - `qr.png` needs the auth header, so fetch it as a blob instead of using a plain `<img src>`.
-- Field names follow the backend (`available_qty`, `expiry_date`, `purchasable`, `reorder_threshold` on catalogue items, as in BACKEND_INTEGRATION.md).
+- Field names follow the backend (`available_qty`, `expiry_date`, `purchasable`, `reorder_threshold` on catalogue items).
 
 ## Person 2 task status
 
