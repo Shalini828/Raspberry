@@ -9,7 +9,7 @@ export const DisclaimerBanner: React.FC = () => {
         <Info className="h-3.5 w-3.5 shrink-0 text-brand-orange-hover" />
         <span>
           {isApiMode()
-            ? 'Independent Prototype — connected to the Campus Pantry server. Pantries, stock and offers are live; orders and payments are still simulated. Not an official Swiggy app.'
+                        ? 'Independent Prototype — connected to the Campus Pantry server. Accounts, pantries, stock and orders are live; payments are simulated. Not an official Swiggy app.'
             : 'Independent Prototype — Proposed Swiggy Campus Pantry integration. Uses simulated verification, payments, and mock data; not an official Swiggy app.'}
         </span>
       </span>
