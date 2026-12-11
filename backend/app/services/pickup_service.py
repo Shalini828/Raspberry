@@ -27,7 +27,7 @@ from app.schemas.order_queue import OrderLine, OrderView, ReceiptDetail
 from app.services import inventory_service as inv
 from app.services import pantry_service as ps
 from app.services.audit import log_action
-from app.services.receipt_service import qr_payload, token_from_scan
+from app.services.receipt_service import ReceiptAlreadyCollected, qr_payload, token_from_scan, void_receipt
 from app.models.inventory_transaction import InventoryTransaction
 from app.services.refund_service import process_refund
 from app.services.notification_service import notify
@@ -237,18 +237,15 @@ def cancel_order_by_staff(
             None,
         )
 
-        # Lock the receipt.
-        receipt = db.execute(
-            select(Receipt)
-            .where(Receipt.order_id == order_id)
-            .with_for_update()
-        ).scalar_one_or_none()
-
-        if receipt and receipt.redemption_status == "redeemed":
+                # Void the receipt so it can't be used at the counter (locks it). An order
+        # that was already handed over can't be cancelled.
+        try:
+            void_receipt(db, order_id)
+        except ReceiptAlreadyCollected:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
                 "This order has already been collected.",
-            )
+            ) from None
 
         # Lock inventory rows in a consistent order.
         items = order.items
@@ -291,8 +288,7 @@ def cancel_order_by_staff(
                 )
             )
 
-        if receipt:
-            receipt.redemption_status = "void"
+    
 
         previous_status = order.status
         order.status = (

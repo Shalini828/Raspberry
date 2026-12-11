@@ -14,7 +14,6 @@ from app.models.inventory_transaction import InventoryTransaction
 from app.models.order import Order
 from app.models.pantry import Pantry
 from app.models.payment import Payment
-from app.models.receipt import Receipt
 from app.models.student import Student
 from app.schemas.order_queue import DemoPaymentResult, OrderView, PlaceOrderRequest
 from app.schemas.payment import PaymentResponse
@@ -23,6 +22,7 @@ from app.services.audit import log_action
 from app.services.order_service import create_order
 from app.services.payment_service import process_payment
 from app.services.pickup_service import order_options, load_order_view
+from app.services.receipt_service import ReceiptAlreadyCollected, void_receipt
 from app.services.refund_service import process_refund
 
 def _bad_request(exc: ValueError) -> HTTPException:
@@ -141,18 +141,15 @@ def cancel_order(
             None,
         )
 
-        # Lock and invalidate an existing receipt.
-        receipt = db.execute(
-            select(Receipt)
-            .where(Receipt.order_id == order_id)
-            .with_for_update()
-        ).scalar_one_or_none()
-
-        if receipt and receipt.redemption_status == "redeemed":
+               # Void the receipt so it can't be used at the counter (locks it). An order
+        # that was already handed over can't be cancelled.
+        try:
+            void_receipt(db, order_id)
+        except ReceiptAlreadyCollected:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
                 "This order has already been collected.",
-            )
+            ) from None
 
         # Lock inventory rows in a consistent order.
         items = order.items
@@ -195,8 +192,7 @@ def cancel_order(
                 )
             )
 
-        if receipt:
-            receipt.redemption_status = "void"
+    
 
         previous_status = order.status
         order.status = (
